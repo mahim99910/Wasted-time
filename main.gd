@@ -1,4 +1,8 @@
 extends Node3D
+
+# Preload the procedural world so Godot parses city.gd before the game starts.
+const CITY_SCRIPT: Script = preload("res://city.gd")
+const PLAYER_SCRIPT: Script = preload("res://player.gd")
 # Day/night cycle, sky, sun, moon and stars. Spawns the city and the player.
 
 const DAY_LENGTH := 360.0   # real seconds for one full 24h day
@@ -31,11 +35,11 @@ func _ready() -> void:
 	_build_sky()
 	city = Node3D.new()
 	city.name = "City"
-	city.set_script(load("res://city.gd"))
+	city.set_script(CITY_SCRIPT)
 	add_child(city)
 	player = CharacterBody3D.new()
 	player.name = "Player"
-	player.set_script(load("res://player.gd"))
+	player.set_script(PLAYER_SCRIPT)
 	add_child(player)
 	player.position = Vector3(0, 1, 12)
 	_build_hud()
