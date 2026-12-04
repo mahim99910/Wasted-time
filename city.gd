@@ -300,8 +300,8 @@ func _build_blocks() -> void:
 				continue
 			var dist := Vector2(bx, bz).length()
 			var base := lerpf(28.0, 13.0, clampf(dist / 100.0, 0.0, 1.0))
-			for sx in [-1.0, 1.0]:
-				for sz in [-1.0, 1.0]:
+			for sx: float in [-1.0, 1.0]:
+				for sz: float in [-1.0, 1.0]:
 					var s := rng.randf_range(11.5, 13.5)
 					var h := base + rng.randf_range(-4.0, 7.0)
 					_building(bx + sx * 8.0, bz + sz * 8.0, s, h, sx, sz)
@@ -323,8 +323,8 @@ func _gothic_house(cx: float, cz: float, s: float, h: float, sx: float, sz: floa
 	var half := s * 0.5
 	_solid_box(Vector3(cx, h * 0.5, cz), Vector3(s, h, s), stones[rng.randi() % stones.size()])
 	_base_and_cornice(cx, cz, s, h, true)
-	for dx in [-1.0, 1.0]:
-		for dz in [-1.0, 1.0]:
+	for dx: float in [-1.0, 1.0]:
+		for dz: float in [-1.0, 1.0]:
 			_stone(Vector3(cx + dx * half, (h - 0.4) * 0.5 + 0.2, cz + dz * half), Vector3(1.1, h - 0.4, 1.1))
 	_windows(cx, cz, s, 5.4, h - 0.5)
 	_facade_features(cx, cz, s, h, sx, sz, true)
@@ -371,8 +371,8 @@ func _tiered_house(cx: float, cz: float, s: float, h: float, sx: float, sz: floa
 	_base_and_cornice(cx, cz, w1, h1, true)
 	_base_and_cornice(cx, cz, w2, h2, false)
 	_base_and_cornice(cx, cz, w3, h3, false)
-	for dx in [-1.0, 1.0]:
-		for dz in [-1.0, 1.0]:
+	for dx: float in [-1.0, 1.0]:
+		for dz: float in [-1.0, 1.0]:
 			_stone(Vector3(cx + dx * w1 * 0.5, (h1 - 0.4) * 0.5 + 0.2, cz + dz * w1 * 0.5), Vector3(1.1, h1 - 0.4, 1.1))
 			var p1 := Vector3(cx + dx * (w1 * 0.5 - 0.7), h1, cz + dz * (w1 * 0.5 - 0.7))
 			_pyramid(p1, 1.2, 3.5, rm)
@@ -419,7 +419,7 @@ func _base_and_cornice(cx: float, cz: float, w: float, ytop: float, plinth: bool
 	var edge := w * 0.5 + 0.1
 	for i in n:
 		var o := -w * 0.5 + (i + 0.5) * w / n
-		for sgn in [-1.0, 1.0]:
+		for sgn: float in [-1.0, 1.0]:
 			_stone(Vector3(cx + o, ytop - 0.75, cz + sgn * edge), Vector3(0.4, 0.3, 0.4))
 			_stone(Vector3(cx + sgn * edge, ytop - 0.75, cz + o), Vector3(0.4, 0.3, 0.4))
 
@@ -479,7 +479,7 @@ func _dress_window(pos: Vector3, rot: Basis, right: Vector3) -> void:
 	if r < 0.3:
 		var shutter_cols := [Color(0.15, 0.32, 0.2), Color(0.15, 0.2, 0.42), Color(0.42, 0.1, 0.1), Color(0.1, 0.1, 0.12)]
 		var sc: Color = shutter_cols[rng.randi() % shutter_cols.size()]
-		for side in [-1.0, 1.0]:
+		for side: float in [-1.0, 1.0]:
 			shutter_xf.append(Transform3D(rot * Basis.from_scale(Vector3(0.55, 2.1, 0.08)), pos + right * (1.05 * side) + rot * Vector3(0, 0, 0.06)))
 			shutter_col.append(sc)
 	elif r < 0.55:
@@ -509,7 +509,7 @@ func _facade_features(cx: float, cz: float, s: float, h: float, sx: float, sz: f
 		_arch_door(base_pos + Vector3(0, 1.9, 0), rot, 2.3, 3.8)
 		_stone(center + n * (half + 0.55) + Vector3(0, 0.125, 0), Vector3(3.2, 0.25, 0.8), rot)
 		var awn: Color = awning_cols[rng.randi() % awning_cols.size()]
-		for side in [-1.0, 1.0]:
+		for side: float in [-1.0, 1.0]:
 			var wp := base_pos + right * (3.4 * side) + Vector3(0, 2.1, 0)
 			var lit := Color(1.0, 0.75, 0.4) if rng.randf() < 0.6 else Color(0.12, 0.15, 0.24)
 			_arch_window(wp, rot, 1.8, 2.6, lit)
@@ -520,7 +520,7 @@ func _facade_features(cx: float, cz: float, s: float, h: float, sx: float, sz: f
 			var bpos := center + n * (half + 0.75) + Vector3(0, 7.4, 0)
 			_stone(bpos, Vector3(3.4, 0.3, 1.5), rot)
 			_trim(bpos + Vector3(0, 0.55, 0) + n * 0.7, Vector3(3.4, 0.8, 0.1), rot)
-			for side in [-1.0, 1.0]:
+			for side: float in [-1.0, 1.0]:
 				_trim(bpos + Vector3(0, 0.55, 0) + right * (1.65 * side), Vector3(0.1, 0.8, 1.5), rot)
 		if rng.randf() < 0.5:
 			var side_off := right * (s * 0.38 * (1.0 if rng.randf() > 0.5 else -1.0))
@@ -569,7 +569,7 @@ func _roof(cx: float, cz: float, s: float, h: float, force_gable: bool) -> void:
 			ridge = Vector3(1, 0, 0)
 		add_child(mi)
 		var top := h + rh * 0.8
-		for e in [-1.0, 1.0]:
+		for e: float in [-1.0, 1.0]:
 			_cone(Vector3(cx, top, cz) + ridge * (half + 0.2) * e, 0.25, 2.2, m_gold, 8)
 		_chimney(Vector3(cx, top + 0.4, cz) + ridge * s * 0.25)
 		_chimney(Vector3(cx, top + 0.4, cz) - ridge * s * 0.2)
@@ -581,11 +581,11 @@ func _roof(cx: float, cz: float, s: float, h: float, force_gable: bool) -> void:
 		var n := int(w / 1.7)
 		for i in n:
 			var o := -w * 0.5 + (i + 0.5) * w / n
-			for sgn in [-1.0, 1.0]:
+			for sgn: float in [-1.0, 1.0]:
 				_stone(Vector3(cx + o, h + 1.0, cz + sgn * (w * 0.5 - 0.4)), Vector3(0.9, 1.0, 0.8))
 				_stone(Vector3(cx + sgn * (w * 0.5 - 0.4), h + 1.0, cz + o), Vector3(0.8, 1.0, 0.9))
-		for dx in [-1.0, 1.0]:
-			for dz in [-1.0, 1.0]:
+		for dx: float in [-1.0, 1.0]:
+			for dz: float in [-1.0, 1.0]:
 				var base := Vector3(cx + dx * (half - 0.1), h, cz + dz * (half - 0.1))
 				_cyl(base + Vector3(0, 3.0, 0), 1.3, 6.0, stones[1], 12)
 				_cone(base + Vector3(0, 6.0, 0), 1.9, 3.8, rm, 12)
@@ -594,7 +594,7 @@ func _roof(cx: float, cz: float, s: float, h: float, force_gable: bool) -> void:
 # Small windowed dormers sitting on the two roof slopes
 func _dormers(cx: float, cz: float, h: float, w: float, hh: float, ridge: Vector3, rm: Material) -> void:
 	var across := Vector3(-ridge.z, 0, ridge.x)
-	for sgn in [-1.0, 1.0]:
+	for sgn: float in [-1.0, 1.0]:
 		var d := w * 0.45
 		var surf := h + hh * (1.0 - d / w)
 		var z_off := rng.randf_range(-1.0, 1.0) * 2.0
@@ -666,7 +666,7 @@ func _build_cathedral() -> void:
 	# Front: grand portal, rose window, tall lancet windows
 	var front := Basis.IDENTITY
 	_arch_door(c + Vector3(0, 3.4, 7.0), front, 3.8, 6.8)
-	for x in [-4.5, 4.5]:
+	for x: float in [-4.5, 4.5]:
 		_arch_window(c + Vector3(x, 8.0, 7.0), front, 2.0, 6.0, Color(1.0, 0.78, 0.4))
 	_sphere(c + Vector3(0, 10.8, 7.05), 1.6, m_glow, Vector3(1, 1, 0.1))
 	# Belfry arches on all four faces of the tower
@@ -676,11 +676,11 @@ func _build_cathedral() -> void:
 		_arch_window(pos, rot, 1.6, 4.5, Color(1.0, 0.78, 0.4))
 		_arch_window(c + Vector3(0, 24, 0) + rot * Vector3(0, 0, 3.0), rot, 0.9, 2.6, Color(1.0, 0.7, 0.3))
 	# Side buttresses and corner pinnacles
-	for sx in [-1.0, 1.0]:
-		for z in [-4.0, 0.0, 4.0]:
+	for sx: float in [-1.0, 1.0]:
+		for z: float in [-4.0, 0.0, 4.0]:
 			_stone(c + Vector3(sx * 7.8, 4.5, z), Vector3(1.4, 9.0, 1.8))
 			_stone(c + Vector3(sx * 7.5, 9.4, z), Vector3(1.0, 0.8, 1.4))
-		for sz in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
 			var p := c + Vector3(sx * 6.5, 14, sz * 6.5)
 			_pyramid(p, 2.0, 6.0, m_roofs[0])
 			_cone(p + Vector3(0, 6, 0), 0.25, 2.0, m_gold, 8)
@@ -724,11 +724,11 @@ func _build_walls() -> void:
 	var n := int(span / 2.4)
 	for i in n:
 		var o := -span * 0.5 + (i + 0.5) * span / n
-		for sgn in [-1.0, 1.0]:
+		for sgn: float in [-1.0, 1.0]:
 			_stone(Vector3(o, hgt + 0.9, sgn * (WALL + 1.0)), Vector3(1.2, 1.4, 0.9))
 			_stone(Vector3(sgn * (WALL + 1.0), hgt + 0.9, o), Vector3(0.9, 1.4, 1.2))
-	for sx in [-1.0, 1.0]:
-		for sz in [-1.0, 1.0]:
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
 			_round_tower(Vector3(sx * WALL, 0, sz * WALL))
 
 # ---------- market stalls & trees ----------
@@ -759,8 +759,8 @@ func _stall(pos: Vector3, canopy: Color) -> void:
 	n.add_child(counter)
 	_child_box(n, Vector3(0, 0.55, -0.4), Vector3(3.0, 1.1, 1.0), stones[1])
 	_child_box(n, Vector3(0, 1.15, -0.4), Vector3(3.2, 0.1, 1.2), m_wood)
-	for px in [-1.5, 1.5]:
-		for pz in [-0.9, 0.9]:
+	for px: float in [-1.5, 1.5]:
+		for pz: float in [-0.9, 0.9]:
 			_child_box(n, Vector3(px, 1.2, pz), Vector3(0.12, 2.4, 0.12), m_wood)
 	var roof := _child_box(n, Vector3(0, 2.55, 0), Vector3(3.6, 0.12, 2.4), _mat(canopy, 0.0, 0.9))
 	roof.rotation.x = deg_to_rad(10)
@@ -803,8 +803,8 @@ func _tree(p: Vector3) -> void:
 func _build_lamps() -> void:
 	for i in range(-GRID, GRID + 1):
 		for j in range(-GRID, GRID + 1):
-			for sx in [-1.0, 1.0]:
-				for sz in [-1.0, 1.0]:
+			for sx: float in [-1.0, 1.0]:
+				for sz: float in [-1.0, 1.0]:
 					var px := i * PITCH + sx * 16.5
 					var pz := j * PITCH + sz * 16.5
 					post_xf.append(Transform3D(Basis.IDENTITY, Vector3(px, 2.25, pz)))
@@ -837,7 +837,7 @@ func _make_airship() -> Node3D:
 	balloon.material_override = m_ship
 	balloon.scale = Vector3(14, 5, 5)
 	n.add_child(balloon)
-	for x in [-2.5, 2.5]:
+	for x: float in [-2.5, 2.5]:
 		var ring := MeshInstance3D.new()
 		var tm := TorusMesh.new()
 		tm.inner_radius = 2.3
