@@ -169,6 +169,11 @@ func _physics_process(delta: float) -> void:
 
 	move_and_slide()
 
+	# Recover if the player falls through a missing or failed world collision.
+	if global_position.y < -20.0:
+		global_position = Vector3(0, 1, 12)
+		velocity = Vector3.ZERO
+
 # Replace the placeholder with a real model, e.g.
 # player.use_custom_model(load("res://models/magician.glb"))
 func use_custom_model(scene: PackedScene) -> void:
