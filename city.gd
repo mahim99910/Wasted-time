@@ -5,7 +5,7 @@ extends Node3D
 
 const PITCH := 40.0
 const BLOCK := 30.0
-const GRID := 1 # Low-end Android: 3x3 blocks
+const GRID := 2 # Keep the full 5x5 city layout
 const WALL := 105.0
 const GOLD := Color(0.9, 0.7, 0.22)
 
@@ -224,6 +224,7 @@ func _cyl(pos: Vector3, radius: float, height: float, mat: Material, segs := 24)
 	cm.radial_segments = segs
 	mi.mesh = cm
 	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.position = pos
 	add_child(mi)
 
@@ -236,6 +237,7 @@ func _sphere(pos: Vector3, radius: float, mat: Material, sc := Vector3.ONE) -> v
 	sm.rings = 8
 	mi.mesh = sm
 	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.position = pos
 	mi.scale = sc
 	add_child(mi)
@@ -813,7 +815,7 @@ func _build_lamps() -> void:
 					var pz := j * PITCH + sz * 16.5
 					post_xf.append(Transform3D(Basis.IDENTITY, Vector3(px, 2.25, pz)))
 					lamp_xf.append(Transform3D(Basis.IDENTITY, Vector3(px, 4.9, pz)))
-					if lamp_count % 14 == 0:
+					if lamp_count % 7 == 0:
 						_add_light(Vector3(px, 4.9, pz), Color(1.0, 0.72, 0.38), 2.0, 18.0)
 					lamp_count += 1
 
@@ -934,4 +936,5 @@ func _flush(mesh: Mesh, mat: Material, xfs: Array[Transform3D], cols: Array[Colo
 	var inst := MultiMeshInstance3D.new()
 	inst.multimesh = mm
 	inst.material_override = mat
+	inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(inst)
