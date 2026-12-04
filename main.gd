@@ -47,10 +47,10 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	t = fposmod(t + delta / DAY_LENGTH, 1.0)
-	_apply_time()
 	hud_refresh += delta
 	if hud_refresh >= 0.25:
 		hud_refresh = 0.0
+		_apply_time()
 		hud.queue_redraw()
 
 # ---------- setup ----------
@@ -75,7 +75,7 @@ func _build_sky() -> void:
 	add_child(we)
 
 	sun = DirectionalLight3D.new()
-	sun.shadow_enabled = true
+	sun.shadow_enabled = false
 	sun.directional_shadow_max_distance = 75.0
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.light_angular_distance = 1.2
