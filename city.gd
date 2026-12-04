@@ -5,7 +5,7 @@ extends Node3D
 
 const PITCH := 40.0
 const BLOCK := 30.0
-const GRID := 2
+const GRID := 1 # Low-end Android: 3x3 blocks
 const WALL := 105.0
 const GOLD := Color(0.9, 0.7, 0.22)
 
@@ -175,6 +175,7 @@ func _solid_box(pos: Vector3, size: Vector3, mat: Material, collide := true) -> 
 	bm.size = size
 	mi.mesh = bm
 	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	body.add_child(mi)
 	if collide:
 		var cs := CollisionShape3D.new()
@@ -190,6 +191,7 @@ func _child_box(parent: Node3D, pos: Vector3, size: Vector3, mat: Material) -> M
 	bm.size = size
 	mi.mesh = bm
 	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.position = pos
 	parent.add_child(mi)
 	return mi
@@ -204,6 +206,7 @@ func _cone(base: Vector3, radius: float, height: float, mat: Material, segs := 1
 	cm.rings = 1
 	mi.mesh = cm
 	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.position = base + Vector3(0, height * 0.5, 0)
 	add_child(mi)
 	return mi
@@ -243,6 +246,7 @@ func _add_light(pos: Vector3, color: Color, energy: float, rng_m: float) -> void
 	l.light_color = color
 	l.light_energy = energy
 	l.omni_range = rng_m
+	l.shadow_enabled = false
 	add_child(l)
 	lights.append({"node": l, "energy": energy})
 
@@ -809,7 +813,7 @@ func _build_lamps() -> void:
 					var pz := j * PITCH + sz * 16.5
 					post_xf.append(Transform3D(Basis.IDENTITY, Vector3(px, 2.25, pz)))
 					lamp_xf.append(Transform3D(Basis.IDENTITY, Vector3(px, 4.9, pz)))
-					if lamp_count % 7 == 0:
+					if lamp_count % 14 == 0:
 						_add_light(Vector3(px, 4.9, pz), Color(1.0, 0.72, 0.38), 2.0, 18.0)
 					lamp_count += 1
 
