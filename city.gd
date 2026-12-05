@@ -310,7 +310,9 @@ func _build_blocks() -> void:
 				for sz: float in [-1.0, 1.0]:
 					var s := rng.randf_range(9.0, 11.8)
 					var h := clampf(base + rng.randf_range(-2.5, 3.5), 7.5, 17.5)
-					if i == 1 and j == 0 and sx == -1.0 and sz == -1.0:
+					if i == 0 and j == 1 and sx == -1.0 and sz == -1.0:
+						# Put the single handcrafted house on the near side of the north block,
+						# directly ahead of the player spawn, rather than deep in the east district.
 						_reference_timber_house(bx + sx * 8.0, bz + sz * 8.0, s, maxf(h, 12.0), sx, sz)
 					else:
 						_building(bx + sx * 8.0, bz + sz * 8.0, s, h, sx, sz)
