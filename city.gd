@@ -970,7 +970,11 @@ func _build_trees() -> void:
 			if i == 0 and j == 0:
 				continue
 			for off in [Vector2(16.5, 0), Vector2(-16.5, 0), Vector2(0, 16.5), Vector2(0, -16.5)]:
-				_tree(Vector3(i * PITCH + off.x, 0, j * PITCH + off.y))
+				var tree_pos := Vector3(i * PITCH + off.x, 0, j * PITCH + off.y)
+				# Keep the featured house facade and doorway unobstructed from the spawn viewpoint.
+				if Vector2(tree_pos.x, tree_pos.z).distance_to(Vector2(0, -23)) < 12.0:
+					continue
+				_tree(tree_pos)
 	for k in 8:
 		var a := k * TAU / 8.0 + 0.39
 		var p := Vector3(cos(a) * 12.2, 0, sin(a) * 12.2)
