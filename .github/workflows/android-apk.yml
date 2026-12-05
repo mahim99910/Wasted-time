@@ -27,8 +27,23 @@ jobs:
           cp -a /root/.config/godot ~/.config/godot
           cp -a /root/.local/share/godot/export_templates/4.3.stable ~/.local/share/godot/export_templates/4.3.stable
 
-      - name: Import Godot project
-        run: godot --headless --editor --path . --quit
+      - name: Import project and fail on script errors
+        run: |
+          godot --headless --editor --path . --quit > import.log 2>&1
+          cat import.log
+          if grep -E 'SCRIPT ERROR:|ERROR: Failed to load script' import.log; then
+            echo "Godot reported script errors during import."
+            exit 1
+          fi
+
+      - name: Run main scene headlessly and fail on runtime script errors
+        run: |
+          godot --headless --path . --quit-after 3 > runtime.log 2>&1
+          cat runtime.log
+          if grep -E 'SCRIPT ERROR:|ERROR: Failed to load script|Invalid call|Invalid get index' runtime.log; then
+            echo "Godot reported script errors while starting the main scene."
+            exit 1
+          fi
 
       - name: Export Android APK
         run: |
