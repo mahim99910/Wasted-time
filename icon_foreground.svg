@@ -1,1 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"><defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="#ffe6a1"/><stop offset="1" stop-color="#a96d27"/></linearGradient></defs><path d="M256 92L332 132V153H307V218L281 245L307 272V337H332V358L256 400L180 358V337H205V272L231 245L205 218V153H180V132Z" fill="url(#g)" stroke="#fff0c1" stroke-width="12" stroke-linejoin="round"/><path d="M226 164H286V207L256 233L226 207Z M226 283H286V326L256 352L226 326Z" fill="#17263a" stroke="#ffe9b2" stroke-width="8"/><path d="M256 240V274" stroke="#fff5d2" stroke-width="9" stroke-linecap="round"/><circle cx="256" cy="257" r="10" fill="#fff5d2"/><path d="M110 153L122 127L134 153L160 165L134 177L122 203L110 177L84 165Z M378 153L390 127L402 153L428 165L402 177L390 203L378 177L352 165Z" fill="#d8b46c"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<defs><linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff0b9"/><stop offset=".4" stop-color="#dba94f"/><stop offset="1" stop-color="#8b5424"/></linearGradient><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#bcecff" stop-opacity=".7"/><stop offset="1" stop-color="#427a9c" stop-opacity=".25"/></linearGradient></defs>
+<circle cx="256" cy="256" r="158" fill="none" stroke="#e9c777" stroke-opacity=".35" stroke-width="3"/>
+<path d="M164 91H348V119H317L303 204 278 246 303 288 317 393H348V421H164V393H195L209 288 234 246 209 204 195 119H164Z" fill="#182a40" stroke="url(#b)" stroke-width="13" stroke-linejoin="round"/>
+<path d="M190 121H322L301 203 256 238 211 203ZM211 290L256 257 301 290 322 391H190Z" fill="url(#g)" stroke="#f3d48c" stroke-width="7"/>
+<path d="M218 184H294L281 207 256 226 231 207Z" fill="#f2c66b"/><path d="M211 306L256 273 301 306 311 361H201Z" fill="#e6b24e"/>
+<path d="M256 235V279" stroke="#fff0bc" stroke-width="7" stroke-linecap="round"/><circle cx="256" cy="256" r="8" fill="#fff0bc"/>
+<g fill="#24384b" stroke="#f7d98c" stroke-width="4" stroke-linejoin="round"><path d="M224 352V326H236V313H246V329H256V319H268V329H278V313H290V326H300V352Z"/></g>
+<path d="M174 105H338M174 407H338" stroke="url(#b)" stroke-width="13" stroke-linecap="round"/>
+</svg>
