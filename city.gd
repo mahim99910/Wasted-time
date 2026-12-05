@@ -54,6 +54,11 @@ var beam_xf: Array[Transform3D] = []
 var bloom_xf: Array[Transform3D] = []
 var bloom_col: Array[Color] = []
 
+var stone_fine_xf: Array[Transform3D] = []
+var beam_fine_xf: Array[Transform3D] = []
+var batches: Dictionary = {}
+var unit_meshes: Dictionary = {}
+
 var lamp_count := 0
 var lights: Array[Dictionary] = []
 var ships: Array[Dictionary] = []
@@ -168,22 +173,16 @@ func _make_arch_mesh() -> ArrayMesh:
 	return st.commit()
 
 func _solid_box(pos: Vector3, size: Vector3, mat: Material, collide := true) -> void:
-	var body := StaticBody3D.new()
-	body.position = pos
-	var mi := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = size
-	mi.mesh = bm
-	mi.material_override = mat
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	body.add_child(mi)
+	_batch("box", mat, Transform3D(Basis.from_scale(size), pos))
 	if collide:
+		var body := StaticBody3D.new()
+		body.position = pos
 		var cs := CollisionShape3D.new()
 		var bs := BoxShape3D.new()
 		bs.size = size
 		cs.shape = bs
 		body.add_child(cs)
-	add_child(body)
+		add_child(body)
 
 func _child_box(parent: Node3D, pos: Vector3, size: Vector3, mat: Material) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
@@ -196,51 +195,71 @@ func _child_box(parent: Node3D, pos: Vector3, size: Vector3, mat: Material) -> M
 	parent.add_child(mi)
 	return mi
 
-func _cone(base: Vector3, radius: float, height: float, mat: Material, segs := 16) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = 0.0
-	cm.bottom_radius = radius
-	cm.height = height
-	cm.radial_segments = segs
-	cm.rings = 1
-	mi.mesh = cm
-	mi.material_override = mat
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.position = base + Vector3(0, height * 0.5, 0)
-	add_child(mi)
-	return mi
+func _cone(base: Vector3, radius: float, height: float, mat: Material, segs := 16) -> void:
+	_batch("cone%d" % segs, mat, Transform3D(Basis.from_scale(Vector3(radius, height, radius)), base + Vector3(0, height * 0.5, 0)))
 
 func _pyramid(base: Vector3, width: float, height: float, mat: Material) -> void:
-	var mi := _cone(base, width * 0.7071 + 0.4, height, mat, 4)
-	mi.rotation.y = PI * 0.25
+	var r := width * 0.7071 + 0.4
+	var b := Basis(Vector3.UP, PI * 0.25) * Basis.from_scale(Vector3(r, height, r))
+	_batch("cone4", mat, Transform3D(b, base + Vector3(0, height * 0.5, 0)))
 
 func _cyl(pos: Vector3, radius: float, height: float, mat: Material, segs := 24) -> void:
-	var mi := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = radius
-	cm.bottom_radius = radius
-	cm.height = height
-	cm.radial_segments = segs
-	mi.mesh = cm
-	mi.material_override = mat
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.position = pos
-	add_child(mi)
+	_batch("cyl%d" % segs, mat, Transform3D(Basis.from_scale(Vector3(radius, height, radius)), pos))
 
 func _sphere(pos: Vector3, radius: float, mat: Material, sc := Vector3.ONE) -> void:
-	var mi := MeshInstance3D.new()
-	var sm := SphereMesh.new()
-	sm.radius = radius
-	sm.height = radius * 2.0
-	sm.radial_segments = 16
-	sm.rings = 8
-	mi.mesh = sm
-	mi.material_override = mat
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.position = pos
-	mi.scale = sc
-	add_child(mi)
+	_batch("sph", mat, Transform3D(Basis.from_scale(sc * radius), pos))
+
+# Roof prism (gable): unit prism scaled to size, centred at pos
+func _prism(pos: Vector3, size: Vector3, mat: Material, rot := Basis.IDENTITY) -> void:
+	_batch("prism", mat, Transform3D(rot * Basis.from_scale(size), pos))
+
+# Shared unit meshes + batching: thousands of parts become a handful of draw calls
+func _unit_mesh(kind: String) -> Mesh:
+	if unit_meshes.has(kind):
+		return unit_meshes[kind]
+	var m: Mesh
+	if kind == "box":
+		var b := BoxMesh.new()
+		b.size = Vector3.ONE
+		m = b
+	elif kind == "sph":
+		var sp := SphereMesh.new()
+		sp.radius = 1.0
+		sp.height = 2.0
+		sp.radial_segments = 16
+		sp.rings = 8
+		m = sp
+	elif kind == "prism":
+		var pr := PrismMesh.new()
+		pr.size = Vector3.ONE
+		pr.left_to_right = 0.5
+		m = pr
+	elif kind.begins_with("cone"):
+		var c := CylinderMesh.new()
+		c.top_radius = 0.0
+		c.bottom_radius = 1.0
+		c.height = 1.0
+		c.radial_segments = int(kind.substr(4))
+		c.rings = 1
+		m = c
+	else:
+		var cy := CylinderMesh.new()
+		cy.top_radius = 1.0
+		cy.bottom_radius = 1.0
+		cy.height = 1.0
+		cy.radial_segments = int(kind.substr(3))
+		cy.rings = 1
+		m = cy
+	unit_meshes[kind] = m
+	return m
+
+func _batch(kind: String, mat: Material, xf: Transform3D) -> void:
+	var key := kind + "|" + str(mat.get_instance_id())
+	if not batches.has(key):
+		var list: Array[Transform3D] = []
+		batches[key] = {"kind": kind, "mat": mat, "xfs": list}
+	var entry: Dictionary = batches[key]
+	entry["xfs"].append(xf)
 
 func _add_light(pos: Vector3, color: Color, energy: float, rng_m: float) -> void:
 	var l := OmniLight3D.new()
@@ -257,6 +276,9 @@ func _trim(pos: Vector3, size: Vector3, rot := Basis.IDENTITY) -> void:
 
 func _stone(pos: Vector3, size: Vector3, rot := Basis.IDENTITY) -> void:
 	stone_xf.append(Transform3D(rot * Basis.from_scale(size), pos))
+
+func _stone_fine(pos: Vector3, size: Vector3, rot := Basis.IDENTITY) -> void:
+	stone_fine_xf.append(Transform3D(rot * Basis.from_scale(size), pos))
 
 # Gothic arched window (glass + bronze frame). pos is on the wall surface, rot faces outward.
 func _arch_window(pos: Vector3, rot: Basis, w: float, hgt: float, col: Color) -> void:
@@ -397,14 +419,7 @@ func _reference_timber_house(cx: float, cz: float, s: float, h: float, sx: float
 	_stone(sign_pos + Vector3(0, 0.0, 0), Vector3(1.8, 0.85, 0.18), front_rot)
 	# Steep, irregular-looking gabled tiled roof, ridge cap, exposed rafters and chimney.
 	var roof_h := 7.2
-	var roof := MeshInstance3D.new()
-	var prism := PrismMesh.new()
-	prism.size = Vector3(s + 2.0, roof_h, s + 1.8)
-	prism.left_to_right = 0.5
-	roof.mesh = prism
-	roof.material_override = m_roofs[1]
-	roof.position = Vector3(cx, h + roof_h * 0.36, cz)
-	add_child(roof)
+	_prism(Vector3(cx, h + roof_h * 0.36, cz), Vector3(s + 2.0, roof_h, s + 1.8), m_roofs[1])
 	# Warm, individually colored shingle rows reproduce the reference's terracotta roof.
 	# They share the existing batched box draw call to keep the mobile render cost low.
 	var tile_colors := [Color(0.72, 0.30, 0.18), Color(0.86, 0.43, 0.25), Color(0.61, 0.22, 0.15), Color(0.93, 0.55, 0.32)]
@@ -441,6 +456,9 @@ func _building(cx: float, cz: float, s: float, h: float, sx: float, sz: float) -
 
 func _beam(pos: Vector3, size: Vector3, rot := Basis.IDENTITY) -> void:
 	beam_xf.append(Transform3D(rot * Basis.from_scale(size), pos))
+
+func _beam_fine(pos: Vector3, size: Vector3, rot := Basis.IDENTITY) -> void:
+	beam_fine_xf.append(Transform3D(rot * Basis.from_scale(size), pos))
 
 # ----- Style 1: compact cottage ----- 
 func _cottage_house(cx: float, cz: float, s: float, h: float, sx: float, sz: float) -> void:
@@ -493,22 +511,9 @@ func _merchant_house(cx: float, cz: float, s: float, h: float, sx: float, sz: fl
 		_beam(Vector3(cx, lower_h - 0.45, cz + side * (half + 0.45)), Vector3(s + 0.9, 0.9, 0.45))
 	# Cross-gabled roof: two differently oriented roof masses create a less uniform silhouette.
 	var roof_h := rng.randf_range(4.0, 5.5)
-	var roof_a := MeshInstance3D.new()
-	var prism_a := PrismMesh.new()
-	prism_a.size = Vector3(s + 2.0, roof_h, s * 0.72)
-	prism_a.left_to_right = 0.5
-	roof_a.mesh = prism_a
-	roof_a.material_override = m_roofs[rng.randi() % m_roofs.size()]
-	roof_a.position = Vector3(cx, h + roof_h * 0.4, cz - s * 0.12)
-	add_child(roof_a)
-	var roof_b := MeshInstance3D.new()
-	var prism_b := PrismMesh.new()
-	prism_b.size = Vector3(s * 0.72, roof_h * 0.78, s + 1.8)
-	prism_b.left_to_right = 0.5
-	roof_b.mesh = prism_b
-	roof_b.material_override = roof_a.material_override
-	roof_b.position = Vector3(cx + s * 0.12, h + roof_h * 0.31, cz)
-	add_child(roof_b)
+	var roof_mat := m_roofs[rng.randi() % m_roofs.size()]
+	_prism(Vector3(cx, h + roof_h * 0.4, cz - s * 0.12), Vector3(s + 2.0, roof_h, s * 0.72), roof_mat)
+	_prism(Vector3(cx + s * 0.12, h + roof_h * 0.31, cz), Vector3(s * 0.72, roof_h * 0.78, s + 1.8), roof_mat)
 	_chimney(Vector3(cx - half * 0.45, h + roof_h * 0.7, cz + half * 0.25))
 	# Exposed rafters and ridge caps make the roof read as crafted timber construction.
 	for side: float in [-1.0, 1.0]:
@@ -617,8 +622,8 @@ func _base_and_cornice(cx: float, cz: float, w: float, ytop: float, plinth: bool
 	for i in n:
 		var o := -w * 0.5 + (i + 0.5) * w / n
 		for sgn: float in [-1.0, 1.0]:
-			_stone(Vector3(cx + o, ytop - 0.75, cz + sgn * edge), Vector3(0.4, 0.3, 0.4))
-			_stone(Vector3(cx + sgn * edge, ytop - 0.75, cz + o), Vector3(0.4, 0.3, 0.4))
+			_stone_fine(Vector3(cx + o, ytop - 0.75, cz + sgn * edge), Vector3(0.4, 0.3, 0.4))
+			_stone_fine(Vector3(cx + sgn * edge, ytop - 0.75, cz + o), Vector3(0.4, 0.3, 0.4))
 
 func _timber_frame(cx: float, cz: float, w: float, y0: float, y1: float) -> void:
 	var half := w * 0.5
@@ -671,7 +676,7 @@ func _windows(cx: float, cz: float, s: float, y_start: float, y_end: float) -> v
 
 # Sill, and sometimes shutters or a flower box
 func _dress_window(pos: Vector3, rot: Basis, right: Vector3) -> void:
-	_stone(pos + rot * Vector3(0, -1.3, 0.2), Vector3(1.7, 0.15, 0.45), rot)
+	_stone_fine(pos + rot * Vector3(0, -1.3, 0.2), Vector3(1.7, 0.15, 0.45), rot)
 	var r := rng.randf()
 	if r < 0.3:
 		var shutter_cols := [Color(0.15, 0.32, 0.2), Color(0.15, 0.2, 0.42), Color(0.42, 0.1, 0.1), Color(0.1, 0.1, 0.12)]
@@ -680,7 +685,7 @@ func _dress_window(pos: Vector3, rot: Basis, right: Vector3) -> void:
 			shutter_xf.append(Transform3D(rot * Basis.from_scale(Vector3(0.55, 2.1, 0.08)), pos + right * (1.05 * side) + rot * Vector3(0, 0, 0.06)))
 			shutter_col.append(sc)
 	elif r < 0.55:
-		_beam(pos + rot * Vector3(0, -1.1, 0.3), Vector3(1.5, 0.3, 0.45), rot)
+		_beam_fine(pos + rot * Vector3(0, -1.1, 0.3), Vector3(1.5, 0.3, 0.45), rot)
 		var bloom_cols := [Color(0.85, 0.15, 0.2), Color(0.95, 0.5, 0.65), Color(0.95, 0.8, 0.2), Color(0.55, 0.3, 0.75), Color(0.95, 0.95, 0.9)]
 		var bc: Color = bloom_cols[rng.randi() % bloom_cols.size()]
 		for k in 3:
@@ -752,19 +757,13 @@ func _roof(cx: float, cz: float, s: float, h: float, force_gable: bool) -> void:
 		_chimney(Vector3(cx + cs * s * 0.26, h + rh * 0.48 + 1.2, cz + 1.0))
 	elif kind < 0.8:
 		# Gabled roof with dormers
-		var mi := MeshInstance3D.new()
-		var pm := PrismMesh.new()
-		pm.size = Vector3(s + 0.8, rh * 0.8, s + 0.8)
-		pm.left_to_right = 0.5
-		mi.mesh = pm
-		mi.material_override = rm
-		mi.position = Vector3(cx, h + rh * 0.4, cz)
 		var turned := rng.randf() > 0.5
 		var ridge := Vector3(0, 0, 1)
+		var rb := Basis.IDENTITY
 		if turned:
-			mi.rotation.y = PI * 0.5
+			rb = Basis(Vector3.UP, PI * 0.5)
 			ridge = Vector3(1, 0, 0)
-		add_child(mi)
+		_prism(Vector3(cx, h + rh * 0.4, cz), Vector3(s + 0.8, rh * 0.8, s + 0.8), rm, rb)
 		var top := h + rh * 0.8
 		for e: float in [-1.0, 1.0]:
 			_cone(Vector3(cx, top, cz) + ridge * (half + 0.2) * e, 0.25, 2.2, m_gold, 8)
@@ -998,7 +997,6 @@ func _tree(p: Vector3) -> void:
 	leaf_col.append(col)
 	leaf_xf.append(Transform3D(Basis.from_scale(Vector3(1.7, 1.5, 1.7)), p + Vector3(0.5, 5.5, -0.3)))
 	leaf_col.append(col.lightened(0.1))
-
 # ---------- street lamps ----------
 
 func _build_lamps() -> void:
@@ -1061,46 +1059,59 @@ func _make_airship() -> Node3D:
 	n.add_child(lamp)
 	return n
 
-# ---------- batch many small things into single draw calls ----------
+# ---------- batch everything into a few draw calls, in chunks that can be culled ----------
+
+# The city is split into 3x3 chunks so the phone skips whatever is off screen.
+func _chunk_of(p: Vector3) -> Vector2i:
+	return Vector2i(floori((p.x + 100.0) / 80.0), floori((p.z + 100.0) / 80.0))
 
 func _flush_all() -> void:
-	_flush(arch_mesh, m_window, win_xf, win_col)
-	_flush(arch_mesh, m_bronze, frame_xf)
-	_flush(arch_mesh, m_wood, door_xf)
+	var no_cols: Array[Color] = []
+	# Structure: building bodies, roofs, towers, cylinders
+	for key in batches:
+		var e: Dictionary = batches[key]
+		_flush(_unit_mesh(e["kind"]), e["mat"], e["xfs"])
+
+	_flush(arch_mesh, m_window, win_xf, win_col, false)
+	_flush(arch_mesh, m_bronze, frame_xf, no_cols, false)
+	_flush(arch_mesh, m_wood, door_xf, no_cols, false)
 
 	var box := BoxMesh.new()
 	box.size = Vector3.ONE
-	_flush(box, m_gold, trim_xf)
+	_flush(box, m_gold, trim_xf, no_cols, false)
 	_flush(box, m_stone_light, stone_xf)
 	_flush(box, m_chimney, chim_xf)
 	_flush(box, m_timber, beam_xf)
-	_flush(box, m_vcol, shutter_xf, shutter_col)
-	_flush(box, m_vcol, awning_xf, awning_col)
+	# Tiny details are only drawn within 60 m (invisible from further away anyway)
+	_flush(box, m_stone_light, stone_fine_xf, no_cols, false, 60.0)
+	_flush(box, m_timber, beam_fine_xf, no_cols, false, 60.0)
+	_flush(box, m_vcol, shutter_xf, shutter_col, false)
+	_flush(box, m_vcol, awning_xf, awning_col, false)
 
 	var bloom := SphereMesh.new()
 	bloom.radius = 1.0
 	bloom.height = 2.0
 	bloom.radial_segments = 6
 	bloom.rings = 3
-	_flush(bloom, m_vcol, bloom_xf, bloom_col)
+	_flush(bloom, m_vcol, bloom_xf, bloom_col, false, 60.0)
 
 	var quad := QuadMesh.new()
 	quad.size = Vector2(1, 1)
-	_flush(quad, m_banner, banner_xf, banner_col)
+	_flush(quad, m_banner, banner_xf, banner_col, false)
 
 	var post := CylinderMesh.new()
 	post.top_radius = 0.12
 	post.bottom_radius = 0.15
 	post.height = 4.5
 	post.radial_segments = 8
-	_flush(post, m_gold, post_xf)
+	_flush(post, m_gold, post_xf, no_cols, false)
 
 	var lamp := SphereMesh.new()
 	lamp.radius = 0.4
 	lamp.height = 0.8
 	lamp.radial_segments = 12
 	lamp.rings = 6
-	_flush(lamp, m_glow, lamp_xf)
+	_flush(lamp, m_glow, lamp_xf, no_cols, false)
 
 	var trunk := CylinderMesh.new()
 	trunk.top_radius = 0.2
@@ -1116,20 +1127,33 @@ func _flush_all() -> void:
 	leaf.rings = 5
 	_flush(leaf, m_leaf, leaf_xf, leaf_col)
 
-func _flush(mesh: Mesh, mat: Material, xfs: Array[Transform3D], cols: Array[Color] = []) -> void:
+func _flush(mesh: Mesh, mat: Material, xfs: Array[Transform3D], cols: Array[Color] = [], shadows := true, lod_end := 0.0) -> void:
 	if xfs.is_empty():
 		return
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_colors = not cols.is_empty()
-	mm.mesh = mesh
-	mm.instance_count = xfs.size()
+	var groups := {}
 	for i in xfs.size():
-		mm.set_instance_transform(i, xfs[i])
-		if mm.use_colors:
-			mm.set_instance_color(i, cols[i])
-	var inst := MultiMeshInstance3D.new()
-	inst.multimesh = mm
-	inst.material_override = mat
-	inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(inst)
+		var gk := _chunk_of(xfs[i].origin)
+		if not groups.has(gk):
+			groups[gk] = []
+		groups[gk].append(i)
+	var use_cols := not cols.is_empty()
+	for gk in groups:
+		var idxs: Array = groups[gk]
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = use_cols
+		mm.mesh = mesh
+		mm.instance_count = idxs.size()
+		for k in idxs.size():
+			var src: int = idxs[k]
+			mm.set_instance_transform(k, xfs[src])
+			if use_cols:
+				mm.set_instance_color(k, cols[src])
+		var inst := MultiMeshInstance3D.new()
+		inst.multimesh = mm
+		inst.material_override = mat
+		if not shadows:
+			inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if lod_end > 0.0:
+			inst.visibility_range_end = lod_end
+		add_child(inst)
