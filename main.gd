@@ -57,7 +57,7 @@ func _process(delta: float) -> void:
 
 
 func _build_main_menu() -> void:
-	# The world remains visible behind a light cinematic overlay.
+	# Keep the city visible, but dim it so the title and controls remain readable.
 	player.set_physics_process(false)
 	player.set_process_input(false)
 	player.hud.visible = false
@@ -75,9 +75,25 @@ func _build_main_menu() -> void:
 
 	var shade := ColorRect.new()
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	shade.color = Color(0.018, 0.022, 0.035, 0.70)
+	shade.color = Color(0.008, 0.012, 0.024, 0.78)
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	main_menu.add_child(shade)
+
+	# Subtle gold frame gives the menu a deliberate, finished edge.
+	var frame := Panel.new()
+	frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	frame.offset_left = 12
+	frame.offset_top = 12
+	frame.offset_right = -12
+	frame.offset_bottom = -12
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var frame_style := StyleBoxFlat.new()
+	frame_style.bg_color = Color(0, 0, 0, 0)
+	frame_style.border_color = Color(0.62, 0.45, 0.20, 0.42)
+	frame_style.set_border_width_all(1)
+	frame_style.set_corner_radius_all(7)
+	frame.add_theme_stylebox_override("panel", frame_style)
+	main_menu.add_child(frame)
 
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -85,55 +101,57 @@ func _build_main_menu() -> void:
 	main_menu.add_child(center)
 
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(390, 0)
+	panel.custom_minimum_size = Vector2(420, 0)
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	center.add_child(panel)
 
 	var panel_style := StyleBoxFlat.new()
-	panel_style.bg_color = Color(0.035, 0.045, 0.065, 0.97)
-	panel_style.border_color = Color(0.66, 0.48, 0.20, 0.95)
+	panel_style.bg_color = Color(0.025, 0.035, 0.055, 0.98)
+	panel_style.border_color = Color(0.72, 0.53, 0.24, 0.95)
 	panel_style.set_border_width_all(2)
-	panel_style.set_corner_radius_all(8)
-	panel_style.shadow_color = Color(0, 0, 0, 0.55)
-	panel_style.shadow_size = 18
-	panel_style.content_margin_left = 30
-	panel_style.content_margin_right = 30
-	panel_style.content_margin_top = 26
-	panel_style.content_margin_bottom = 26
+	panel_style.set_corner_radius_all(10)
+	panel_style.shadow_color = Color(0, 0, 0, 0.72)
+	panel_style.shadow_size = 24
+	panel_style.content_margin_left = 34
+	panel_style.content_margin_right = 34
+	panel_style.content_margin_top = 22
+	panel_style.content_margin_bottom = 22
 	panel.add_theme_stylebox_override("panel", panel_style)
 
 	var column := VBoxContainer.new()
 	column.alignment = BoxContainer.ALIGNMENT_CENTER
-	column.add_theme_constant_override("separation", 13)
+	column.add_theme_constant_override("separation", 10)
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_child(column)
 
-	var emblem := Label.new()
-	emblem.text = "✦   ✦   ✦"
-	emblem.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	emblem.add_theme_font_size_override("font_size", 17)
-	emblem.add_theme_color_override("font_color", Color(0.78, 0.58, 0.25))
+	var emblem := TextureRect.new()
+	emblem.texture = load("res://dragon_icon.svg")
+	emblem.custom_minimum_size = Vector2(76, 76)
+	emblem.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	emblem.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	emblem.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	emblem.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(emblem)
 
 	var title := Label.new()
 	title.text = "WASTED TIME"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 36)
-	title.add_theme_color_override("font_color", Color(0.94, 0.79, 0.49))
-	title.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
+	title.add_theme_font_size_override("font_size", 38)
+	title.add_theme_color_override("font_color", Color(0.96, 0.82, 0.55))
+	title.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
 	title.add_theme_constant_override("shadow_offset_x", 2)
-	title.add_theme_constant_override("shadow_offset_y", 2)
+	title.add_theme_constant_override("shadow_offset_y", 3)
 	column.add_child(title)
 
 	var subtitle := Label.new()
 	subtitle.text = "A FANTASY ADVENTURE"
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	subtitle.add_theme_font_size_override("font_size", 12)
-	subtitle.add_theme_color_override("font_color", Color(0.69, 0.72, 0.78))
+	subtitle.add_theme_color_override("font_color", Color(0.68, 0.73, 0.82))
 	column.add_child(subtitle)
 
 	var divider := HSeparator.new()
-	divider.add_theme_color_override("separator_color", Color(0.50, 0.37, 0.18, 0.8))
+	divider.add_theme_color_override("separator_color", Color(0.56, 0.40, 0.19, 0.85))
 	column.add_child(divider)
 
 	var start_button := _make_menu_button("BEGIN ADVENTURE", true)
@@ -144,30 +162,55 @@ func _build_main_menu() -> void:
 	exit_button.pressed.connect(_exit_game)
 	column.add_child(exit_button)
 
+	var footer := Label.new()
+	footer.text = "EXPLORE  •  DISCOVER  •  SURVIVE"
+	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	footer.add_theme_font_size_override("font_size", 10)
+	footer.add_theme_color_override("font_color", Color(0.55, 0.58, 0.65))
+	column.add_child(footer)
+
+	# A short entrance animation; it does not delay or intercept button input.
+	panel.modulate.a = 0.0
+	panel.scale = Vector2(0.97, 0.97)
+	var intro := create_tween()
+	intro.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	intro.tween_property(panel, "modulate:a", 1.0, 0.32)
+	intro.parallel().tween_property(panel, "scale", Vector2.ONE, 0.32).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+
 func _make_menu_button(caption: String, primary: bool) -> Button:
 	var button := Button.new()
 	button.text = caption
-	button.custom_minimum_size = Vector2(300, 54 if primary else 46)
+	button.custom_minimum_size = Vector2(320, 54 if primary else 46)
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.focus_mode = Control.FOCUS_ALL
 	button.mouse_filter = Control.MOUSE_FILTER_STOP
-	button.add_theme_font_size_override("font_size", 18 if primary else 15)
-	button.add_theme_color_override("font_color", Color(0.08, 0.07, 0.05) if primary else Color(0.82, 0.80, 0.75))
-	button.add_theme_color_override("font_hover_color", Color(1.0, 0.91, 0.67))
+	button.add_theme_font_size_override("font_size", 17 if primary else 14)
+	button.add_theme_color_override("font_color", Color(0.10, 0.08, 0.045) if primary else Color(0.86, 0.84, 0.79))
+	button.add_theme_color_override("font_hover_color", Color(1.0, 0.94, 0.78))
+	button.add_theme_color_override("font_pressed_color", Color(1.0, 1.0, 1.0))
+
 	var normal := StyleBoxFlat.new()
-	normal.bg_color = Color(0.78, 0.59, 0.29) if primary else Color(0.09, 0.11, 0.15)
-	normal.border_color = Color(0.93, 0.76, 0.43) if primary else Color(0.36, 0.32, 0.25)
+	normal.bg_color = Color(0.78, 0.59, 0.29) if primary else Color(0.075, 0.095, 0.13)
+	normal.border_color = Color(0.96, 0.79, 0.46) if primary else Color(0.40, 0.35, 0.27)
 	normal.set_border_width_all(1)
-	normal.set_corner_radius_all(5)
+	normal.set_corner_radius_all(6)
 	normal.content_margin_top = 10
 	normal.content_margin_bottom = 10
 	button.add_theme_stylebox_override("normal", normal)
+
 	var hover := normal.duplicate() as StyleBoxFlat
-	hover.bg_color = Color(0.91, 0.72, 0.39) if primary else Color(0.16, 0.19, 0.25)
+	hover.bg_color = Color(0.91, 0.72, 0.39) if primary else Color(0.15, 0.19, 0.26)
+	hover.border_color = Color(1.0, 0.86, 0.56)
 	button.add_theme_stylebox_override("hover", hover)
+
 	var pressed := normal.duplicate() as StyleBoxFlat
-	pressed.bg_color = Color(0.61, 0.44, 0.20) if primary else Color(0.06, 0.08, 0.11)
+	pressed.bg_color = Color(0.61, 0.44, 0.20) if primary else Color(0.045, 0.06, 0.085)
 	button.add_theme_stylebox_override("pressed", pressed)
+
+	var focus := hover.duplicate() as StyleBoxFlat
+	focus.set_border_width_all(2)
+	button.add_theme_stylebox_override("focus", focus)
 	return button
 
 func _start_game() -> void:
