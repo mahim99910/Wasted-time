@@ -311,11 +311,12 @@ func _build_blocks() -> void:
 					var s := rng.randf_range(9.0, 11.8)
 					var h := clampf(base + rng.randf_range(-2.5, 3.5), 7.5, 17.5)
 					if i == 0 and j == 1 and sx == -1.0 and sz == -1.0:
-						# Put the single handcrafted house on the near side of the north block,
-						# directly ahead of the player spawn, rather than deep in the east district.
-						_reference_timber_house(bx + sx * 8.0, bz + sz * 8.0, s, maxf(h, 12.0), sx, sz)
-					else:
-						_building(bx + sx * 8.0, bz + sz * 8.0, s, h, sx, sz)
+						# This slot is intentionally left clear; the handcrafted tavern is placed at the spawn-facing plaza edge below.
+						continue
+					_building(bx + sx * 8.0, bz + sz * 8.0, s, h, sx, sz)
+	# Place the featured timber-and-stone tavern directly in the player's forward view.
+	# Player spawns at z=12 and faces -Z; the +Z facade faces the spawn.
+	_reference_timber_house(0.0, -23.0, 15.0, 12.5, 1.0, 1.0)
 
 # One handcrafted reference-style test house. Only one city slot uses this design.
 func _reference_timber_house(cx: float, cz: float, s: float, h: float, sx: float, sz: float) -> void:
@@ -383,11 +384,26 @@ func _reference_timber_house(cx: float, cz: float, s: float, h: float, sx: float
 	roof.material_override = m_roofs[1]
 	roof.position = Vector3(cx, h + roof_h * 0.36, cz)
 	add_child(roof)
-	_beam(Vector3(cx, h + roof_h * 0.73, cz), Vector3(0.28, 0.28, s + 2.0))
+	# Warm, individually colored shingle rows reproduce the reference's terracotta roof.
+	# They share the existing batched box draw call to keep the mobile render cost low.
+	var tile_colors := [Color(0.78, 0.47, 0.27), Color(0.88, 0.61, 0.38), Color(0.68, 0.37, 0.25), Color(0.94, 0.70, 0.46)]
 	for side in [-1.0, 1.0]:
-		_beam(Vector3(cx + side * (half + 0.85), h + 0.8, cz), Vector3(0.22, 0.22, s + 1.5))
-		_beam(Vector3(cx, h + 0.8, cz + side * (half + 0.8)), Vector3(s + 1.5, 0.22, 0.22))
-	_chimney(Vector3(cx - half * 0.55, h + roof_h * 0.48, cz + half * 0.28))
+		for row in range(7):
+			var zoff := side * (0.65 + row * 1.0)
+			var yoff := h + roof_h * 0.70 - row * 0.48
+			for col in range(-8, 9):
+				var xoff := col * 0.95 + (0.42 if row % 2 == 1 else 0.0)
+				var tile_color: Color = tile_colors[(col + row * 3 + 32) % tile_colors.size()]
+				var tile_rot := Basis(Vector3.RIGHT, side * 0.48)
+				shutter_xf.append(Transform3D(tile_rot * Basis.from_scale(Vector3(0.92, 0.12, 0.92)), Vector3(cx + xoff, yoff, cz + zoff)))
+				shutter_col.append(tile_color)
+		# Heavy dark-oak eaves and exposed roof edges.
+		_beam(Vector3(cx, h + 0.82, cz + side * (half + 0.82)), Vector3(s + 2.0, 0.30, 0.30))
+		_beam(Vector3(cx + side * (half + 0.82), h + 0.82, cz), Vector3(0.30, 0.30, s + 1.8))
+	_beam(Vector3(cx, h + roof_h * 0.73, cz), Vector3(0.34, 0.34, s + 2.2))
+	# Pale stone chimney with a broad cap, matching the light masonry in the references.
+	_solid_box(Vector3(cx - half * 0.45, h + 3.0, cz + half * 0.20), Vector3(1.45, 6.0, 1.45), m_stone_light)
+	_solid_box(Vector3(cx - half * 0.45, h + 6.15, cz + half * 0.20), Vector3(2.0, 0.35, 2.0), m_stone_light)
 
 func _building(cx: float, cz: float, s: float, h: float, sx: float, sz: float) -> void:
 	var r := rng.randf()
