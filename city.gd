@@ -347,7 +347,7 @@ func _reference_timber_house(cx: float, cz: float, s: float, h: float, sx: float
 		# Upper-storey rectangular-looking paired windows with timber surrounds.
 		var window_y := lower_h + upper_h * 0.56
 		for xoff in [-s * 0.24, s * 0.24]:
-			var wp := wall + right * xoff + Vector3(0, window_y, 0)
+			var wp: Vector3 = wall + right * xoff + Vector3(0, window_y, 0)
 			_arch_window(wp, rot, 1.25, 1.8, Color(1.0, 0.72, 0.42))
 			_beam(wp + right * -0.78, Vector3(0.12, 2.2, 0.16), rot)
 			_beam(wp + right * 0.78, Vector3(0.12, 2.2, 0.16), rot)
