@@ -305,26 +305,41 @@ func _build_blocks() -> void:
 			if i == 0 and j == 0:
 				continue
 			var dist := Vector2(bx, bz).length()
-			var base := lerpf(28.0, 13.0, clampf(dist / 100.0, 0.0, 1.0))
+			var base := lerpf(16.0, 9.5, clampf(dist / 100.0, 0.0, 1.0))
 			for sx: float in [-1.0, 1.0]:
 				for sz: float in [-1.0, 1.0]:
-					var s := rng.randf_range(11.5, 13.5)
-					var h := base + rng.randf_range(-4.0, 7.0)
+					var s := rng.randf_range(9.0, 11.8)
+					var h := clampf(base + rng.randf_range(-2.5, 3.5), 7.5, 17.5)
 					_building(bx + sx * 8.0, bz + sz * 8.0, s, h, sx, sz)
 
 func _building(cx: float, cz: float, s: float, h: float, sx: float, sz: float) -> void:
 	var r := rng.randf()
-	if r < 0.40:
+	if r < 0.30:
+		_cottage_house(cx, cz, s, rng.randf_range(6.5, 10.5), sx, sz)
+	elif r < 0.65:
 		_gothic_house(cx, cz, s, h, sx, sz)
-	elif r < 0.78:
-		_timber_house(cx, cz, s, h, sx, sz)
+	elif r < 0.90:
+		_timber_house(cx, cz, s, maxf(h, 9.5), sx, sz)
 	else:
-		_tiered_house(cx, cz, s, h, sx, sz)
+		_tiered_house(cx, cz, s, maxf(h, 10.0), sx, sz)
 
 func _beam(pos: Vector3, size: Vector3, rot := Basis.IDENTITY) -> void:
 	beam_xf.append(Transform3D(rot * Basis.from_scale(size), pos))
 
-# ----- Style 1: gothic stone townhouse -----
+# ----- Style 1: compact cottage ----- 
+func _cottage_house(cx: float, cz: float, s: float, h: float, sx: float, sz: float) -> void:
+	var half := s * 0.5
+	var plaster := m_plasters[rng.randi() % m_plasters.size()]
+	_solid_box(Vector3(cx, h * 0.5, cz), Vector3(s, h, s), plaster)
+	_base_and_cornice(cx, cz, s, h, true)
+	for dx: float in [-1.0, 1.0]:
+		for dz: float in [-1.0, 1.0]:
+			_stone(Vector3(cx + dx * half, (h - 0.4) * 0.5 + 0.2, cz + dz * half), Vector3(0.75, maxf(h - 0.4, 1.0), 0.75))
+	_windows(cx, cz, s, 3.5, h - 0.4)
+	_facade_features(cx, cz, s, h, sx, sz, false)
+	_roof(cx, cz, s, h, true)
+
+# ----- Style 2: gothic stone townhouse -----
 func _gothic_house(cx: float, cz: float, s: float, h: float, sx: float, sz: float) -> void:
 	var half := s * 0.5
 	_solid_box(Vector3(cx, h * 0.5, cz), Vector3(s, h, s), stones[rng.randi() % stones.size()])
@@ -368,9 +383,9 @@ func _tiered_house(cx: float, cz: float, s: float, h: float, sx: float, sz: floa
 	var w1 := s
 	var w2 := s * 0.78
 	var w3 := s * 0.55
-	var h1 := maxf(h * 0.5, 9.0)
-	var h2 := h1 + maxf(h * 0.28, 6.0)
-	var h3 := h2 + maxf(h * 0.25, 6.0)
+	var h1 := maxf(h * 0.48, 5.5)
+	var h2 := h1 + maxf(h * 0.26, 3.5)
+	var h3 := h2 + maxf(h * 0.26, 3.5)
 	_solid_box(Vector3(cx, h1 * 0.5, cz), Vector3(w1, h1, w1), stone)
 	_solid_box(Vector3(cx, (h1 + h2) * 0.5, cz), Vector3(w2, h2 - h1, w2), stone)
 	_solid_box(Vector3(cx, (h2 + h3) * 0.5, cz), Vector3(w3, h3 - h2, w3), stone)
@@ -394,20 +409,20 @@ func _tiered_house(cx: float, cz: float, s: float, h: float, sx: float, sz: floa
 	_cone(Vector3(cx, h3 + rh, cz), 0.35, 4.0, m_gold, 8)
 
 func _maybe_corner_tower(cx: float, cz: float, s: float, h: float) -> void:
-	if rng.randf() >= 0.3:
+	if rng.randf() >= 0.12:
 		return
 	var ts := 3.6
 	var dir_x := 1.0 if rng.randf() > 0.5 else -1.0
 	var dir_z := 1.0 if rng.randf() > 0.5 else -1.0
 	var tx := cx + dir_x * (s * 0.5 - 1.8)
 	var tz := cz + dir_z * (s * 0.5 - 1.8)
-	var th := h + rng.randf_range(6.0, 13.0)
+	var th := h + rng.randf_range(3.0, 6.0)
 	var rm := m_roofs[rng.randi() % m_roofs.size()]
 	_solid_box(Vector3(tx, th * 0.5, tz), Vector3(ts, th, ts), stones[1])
 	_trim(Vector3(tx, th - 0.5, tz), Vector3(ts + 0.4, 0.4, ts + 0.4))
 	_arch_window(Vector3(tx, th - 3.0, tz + ts * 0.5), Basis.IDENTITY, 0.9, 1.8, Color(1.0, 0.75, 0.35))
-	_pyramid(Vector3(tx, th, tz), ts, 9.0, rm)
-	_cone(Vector3(tx, th + 9.0, tz), 0.3, 3.0, m_gold, 8)
+	_pyramid(Vector3(tx, th, tz), ts, 5.0, rm)
+	_cone(Vector3(tx, th + 5.0, tz), 0.25, 1.8, m_gold, 8)
 
 # Plinth, floor-line string courses, and a stepped cornice with dentils
 func _base_and_cornice(cx: float, cz: float, w: float, ytop: float, plinth: bool) -> void:
@@ -552,7 +567,7 @@ func _roof(cx: float, cz: float, s: float, h: float, force_gable: bool) -> void:
 	var half := s * 0.5
 	var kind := 0.6 if force_gable else rng.randf()
 	var rm := m_roofs[rng.randi() % m_roofs.size()]
-	var rh := rng.randf_range(6.0, 11.0)
+	var rh := rng.randf_range(3.5, 6.5)
 	if kind < 0.45:
 		# Pyramid spire roof
 		_pyramid(Vector3(cx, h, cz), s, rh, rm)
