@@ -9,6 +9,9 @@ on:
       - '**.gd'
       - '**.tscn'
       - 'project.godot'
+      - 'icon.svg'
+      - 'icon_foreground.svg'
+      - 'icon_background.svg'
   workflow_dispatch:
 
 jobs:
