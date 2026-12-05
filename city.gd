@@ -316,15 +316,17 @@ func _build_blocks() -> void:
 					_building(bx + sx * 8.0, bz + sz * 8.0, s, h, sx, sz)
 	# Place the featured timber-and-stone tavern directly in the player's forward view.
 	# Player spawns at z=12 and faces -Z; the +Z facade faces the spawn.
-	_reference_timber_house(0.0, -23.0, 15.0, 12.5, 1.0, 1.0)
+	_reference_timber_house(0.0, -22.0, 18.0, 14.0, 1.0, 1.0)
 
 # One handcrafted reference-style test house. Only one city slot uses this design.
 func _reference_timber_house(cx: float, cz: float, s: float, h: float, sx: float, sz: float) -> void:
 	var half := s * 0.5
 	var lower_h := 5.8
 	var upper_h := h - lower_h
-	var plaster := m_plasters[0]
-	var stone := stones[1]
+	# Give this one landmark a deliberately different, high-contrast palette.
+	var plaster := _mat(Color(0.91, 0.84, 0.69), 0.0, 0.95)
+	var stone := _mat(Color(0.57, 0.53, 0.47), 0.0, 0.95)
+	var featured_oak := _mat(Color(0.105, 0.055, 0.032), 0.0, 0.9)
 	# Ground floor is built as collidable wall sections, leaving the front door genuinely open.
 	# The door sits on the +Z facade, offset to the right as shown by the timber frame.
 	var door_center_x := s * 0.27
@@ -394,7 +396,7 @@ func _reference_timber_house(cx: float, cz: float, s: float, h: float, sx: float
 	_beam(sign_pos + Vector3(0, 0.8, 0), Vector3(0.16, 1.6, 0.16), front_rot)
 	_stone(sign_pos + Vector3(0, 0.0, 0), Vector3(1.8, 0.85, 0.18), front_rot)
 	# Steep, irregular-looking gabled tiled roof, ridge cap, exposed rafters and chimney.
-	var roof_h := 6.0
+	var roof_h := 7.2
 	var roof := MeshInstance3D.new()
 	var prism := PrismMesh.new()
 	prism.size = Vector3(s + 2.0, roof_h, s + 1.8)
@@ -405,7 +407,7 @@ func _reference_timber_house(cx: float, cz: float, s: float, h: float, sx: float
 	add_child(roof)
 	# Warm, individually colored shingle rows reproduce the reference's terracotta roof.
 	# They share the existing batched box draw call to keep the mobile render cost low.
-	var tile_colors := [Color(0.78, 0.47, 0.27), Color(0.88, 0.61, 0.38), Color(0.68, 0.37, 0.25), Color(0.94, 0.70, 0.46)]
+	var tile_colors := [Color(0.72, 0.30, 0.18), Color(0.86, 0.43, 0.25), Color(0.61, 0.22, 0.15), Color(0.93, 0.55, 0.32)]
 	for side in [-1.0, 1.0]:
 		for row in range(7):
 			var zoff: float = side * (0.65 + float(row) * 1.0)
