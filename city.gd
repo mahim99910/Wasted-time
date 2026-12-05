@@ -314,12 +314,14 @@ func _build_blocks() -> void:
 
 func _building(cx: float, cz: float, s: float, h: float, sx: float, sz: float) -> void:
 	var r := rng.randf()
-	if r < 0.30:
-		_cottage_house(cx, cz, s, rng.randf_range(6.5, 10.5), sx, sz)
-	elif r < 0.65:
+	if r < 0.22:
+		_cottage_house(cx, cz, s, rng.randf_range(6.5, 9.0), sx, sz)
+	elif r < 0.44:
 		_gothic_house(cx, cz, s, h, sx, sz)
-	elif r < 0.90:
+	elif r < 0.70:
 		_timber_house(cx, cz, s, maxf(h, 9.5), sx, sz)
+	elif r < 0.84:
+		_merchant_house(cx, cz, s, maxf(h, 9.5), sx, sz)
 	else:
 		_tiered_house(cx, cz, s, maxf(h, 10.0), sx, sz)
 
@@ -338,6 +340,66 @@ func _cottage_house(cx: float, cz: float, s: float, h: float, sx: float, sz: flo
 	_windows(cx, cz, s, 3.5, h - 0.4)
 	_facade_features(cx, cz, s, h, sx, sz, false)
 	_roof(cx, cz, s, h, true)
+
+# ----- Style 2: medieval merchant house with a projecting shopfront ----- 
+func _merchant_house(cx: float, cz: float, s: float, h: float, sx: float, sz: float) -> void:
+	var half := s * 0.5
+	var plaster := m_plasters[rng.randi() % m_plasters.size()]
+	var lower_h := h * 0.56
+	var upper_h := h - lower_h
+	# Keep the same single building footprint and solid collision volumes.
+	_solid_box(Vector3(cx, lower_h * 0.5, cz), Vector3(s, lower_h, s), stones[rng.randi() % stones.size()])
+	_solid_box(Vector3(cx, lower_h + upper_h * 0.5, cz), Vector3(s + 1.0, upper_h, s + 1.0), plaster)
+	_base_and_cornice(cx, cz, s, lower_h, true)
+	_timber_frame(cx, cz, s + 1.0, lower_h, h)
+	# A broad timber shopfront on the two street-facing sides.
+	for f in [
+		{"normal": Vector3(sx, 0, 0), "angle": PI * 0.5 * sx},
+		{"normal": Vector3(0, 0, sz), "angle": 0.0 if sz > 0.0 else PI}
+	]:
+		var normal: Vector3 = f["normal"]
+		var rot := Basis(Vector3.UP, f["angle"])
+		var right := rot * Vector3.RIGHT
+		var wall := Vector3(cx, 0, cz) + normal * (half + 0.58)
+		# Shop counter, heavy frame, and divided display windows.
+		_beam(wall + Vector3(0, 1.0, 0), Vector3(s * 0.72, 0.28, 0.22), rot)
+		_beam(wall + Vector3(0, 3.1, 0), Vector3(s * 0.72, 0.24, 0.22), rot)
+		for side: float in [-1.0, 1.0]:
+			_beam(wall + right * (s * 0.36 * side) + Vector3(0, 2.0, 0), Vector3(0.24, 2.2, 0.22), rot)
+		for xoff: float in [-s * 0.18, 0.0, s * 0.18]:
+			_beam(wall + right * xoff + Vector3(0, 2.0, 0), Vector3(0.12, 1.8, 0.16), rot)
+		# Distinctive timber signboard and bracket, with no foliage or flower props.
+		var sign_pos := wall + right * (s * 0.39) + Vector3(0, 4.2, 0) + normal * 0.35
+		_beam(sign_pos + Vector3(0, 0.9, 0), Vector3(0.12, 1.8, 0.12), rot)
+		_stone(sign_pos + Vector3(0, 0.05, 0), Vector3(1.8, 0.9, 0.16), rot)
+	# Upper storey has a visible overhang and individually framed windows.
+	_windows(cx, cz, s + 1.0, lower_h + 2.0, h - 0.4)
+	for side: float in [-1.0, 1.0]:
+		_beam(Vector3(cx + side * (half + 0.45), lower_h - 0.45, cz), Vector3(0.45, 0.9, s + 0.9))
+		_beam(Vector3(cx, lower_h - 0.45, cz + side * (half + 0.45)), Vector3(s + 0.9, 0.9, 0.45))
+	# Cross-gabled roof: two differently oriented roof masses create a less uniform silhouette.
+	var roof_h := rng.randf_range(4.0, 5.5)
+	var roof_a := MeshInstance3D.new()
+	var prism_a := PrismMesh.new()
+	prism_a.size = Vector3(s + 2.0, roof_h, s * 0.72)
+	prism_a.left_to_right = 0.5
+	roof_a.mesh = prism_a
+	roof_a.material_override = m_roofs[rng.randi() % m_roofs.size()]
+	roof_a.position = Vector3(cx, h + roof_h * 0.4, cz - s * 0.12)
+	add_child(roof_a)
+	var roof_b := MeshInstance3D.new()
+	var prism_b := PrismMesh.new()
+	prism_b.size = Vector3(s * 0.72, roof_h * 0.78, s + 1.8)
+	prism_b.left_to_right = 0.5
+	roof_b.mesh = prism_b
+	roof_b.material_override = roof_a.material_override
+	roof_b.position = Vector3(cx + s * 0.12, h + roof_h * 0.31, cz)
+	add_child(roof_b)
+	_chimney(Vector3(cx - half * 0.45, h + roof_h * 0.7, cz + half * 0.25))
+	# Exposed rafters and ridge caps make the roof read as crafted timber construction.
+	for side: float in [-1.0, 1.0]:
+		_beam(Vector3(cx + side * (half + 0.55), h + 1.0, cz), Vector3(0.22, 0.22, s + 1.4))
+		_beam(Vector3(cx, h + 1.0, cz + side * (half + 0.55)), Vector3(s + 1.4, 0.22, 0.22))
 
 # ----- Style 2: gothic stone townhouse -----
 func _gothic_house(cx: float, cz: float, s: float, h: float, sx: float, sz: float) -> void:
