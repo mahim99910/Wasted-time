@@ -325,8 +325,27 @@ func _reference_timber_house(cx: float, cz: float, s: float, h: float, sx: float
 	var upper_h := h - lower_h
 	var plaster := m_plasters[0]
 	var stone := stones[1]
-	# Solid building masses retain physical collision on the building itself.
-	_solid_box(Vector3(cx, lower_h * 0.5, cz), Vector3(s, lower_h, s), stone)
+	# Ground floor is built as collidable wall sections, leaving the front door genuinely open.
+	# The door sits on the +Z facade, offset to the right as shown by the timber frame.
+	var door_center_x := s * 0.27
+	var wall_t := 0.7
+	var front_z := cz + half - wall_t * 0.5
+	var door_w := 1.55
+	var left_w := door_center_x - door_w * 0.5 + half
+	var right_w := half - door_center_x - door_w * 0.5
+	if left_w > 0.1:
+		_solid_box(Vector3(cx - half + left_w * 0.5, lower_h * 0.5, front_z), Vector3(left_w, lower_h, wall_t), stone)
+	if right_w > 0.1:
+		_solid_box(Vector3(door_center_x + door_w * 0.5 + right_w * 0.5, lower_h * 0.5, front_z), Vector3(right_w, lower_h, wall_t), stone)
+	# Lintel above the doorway; no collision is placed inside the doorway opening.
+	var lintel_h := lower_h - 3.85
+	if lintel_h > 0.1:
+		_solid_box(Vector3(cx + door_center_x, 3.85 + lintel_h * 0.5, front_z), Vector3(door_w, lintel_h, wall_t), stone)
+	# Side and rear ground-floor walls.
+	_solid_box(Vector3(cx - half + wall_t * 0.5, lower_h * 0.5, cz), Vector3(wall_t, lower_h, s), stone)
+	_solid_box(Vector3(cx + half - wall_t * 0.5, lower_h * 0.5, cz), Vector3(wall_t, lower_h, s), stone)
+	_solid_box(Vector3(cx, lower_h * 0.5, cz - half + wall_t * 0.5), Vector3(s, lower_h, wall_t), stone)
+	# Upper storey remains a solid, collidable mass with a projecting timber-framed facade.
 	_solid_box(Vector3(cx, lower_h + upper_h * 0.5, cz), Vector3(s + 0.9, upper_h, s + 0.9), plaster)
 	_base_and_cornice(cx, cz, s, lower_h, true)
 	# Jettied upper floor and exposed dark oak framing on all four elevations.
