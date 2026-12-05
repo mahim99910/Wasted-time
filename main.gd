@@ -30,6 +30,7 @@ var city: Node3D
 var player: CharacterBody3D
 var hud: Control
 var hud_refresh := 0.0
+var main_menu: Control
 
 func _ready() -> void:
 	_build_sky()
@@ -43,6 +44,7 @@ func _ready() -> void:
 	add_child(player)
 	player.position = Vector3(0, 1, 12)
 	_build_hud()
+	_build_main_menu()
 	_apply_time()
 
 func _process(delta: float) -> void:
@@ -52,6 +54,93 @@ func _process(delta: float) -> void:
 		hud_refresh = 0.0
 		_apply_time()
 		hud.queue_redraw()
+
+
+func _build_main_menu() -> void:
+	# Keep the game world loaded behind the menu, but prevent movement until Start Game.
+	player.set_physics_process(false)
+	player.set_process_input(false)
+	player.hud.visible = false
+
+	var layer := CanvasLayer.new()
+	layer.layer = 100
+	add_child(layer)
+
+	main_menu = Control.new()
+	main_menu.name = "MainMenu"
+	main_menu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	main_menu.mouse_filter = Control.MOUSE_FILTER_STOP
+	layer.add_child(main_menu)
+
+	var shade := ColorRect.new()
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shade.color = Color(0.025, 0.025, 0.04, 0.88)
+	shade.mouse_filter = Control.MOUSE_FILTER_STOP
+	main_menu.add_child(shade)
+
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	main_menu.add_child(center)
+
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(360, 300)
+	center.add_child(panel)
+
+	var panel_style := StyleBoxFlat.new()
+	panel_style.bg_color = Color(0.07, 0.065, 0.08, 0.98)
+	panel_style.border_color = Color(0.85, 0.68, 0.2, 1.0)
+	panel_style.set_border_width_all(2)
+	panel_style.set_corner_radius_all(12)
+	panel_style.content_margin_left = 28
+	panel_style.content_margin_right = 28
+	panel_style.content_margin_top = 24
+	panel_style.content_margin_bottom = 24
+	panel.add_theme_stylebox_override("panel", panel_style)
+
+	var column := VBoxContainer.new()
+	column.alignment = BoxContainer.ALIGNMENT_CENTER
+	column.add_theme_constant_override("separation", 18)
+	panel.add_child(column)
+
+	var title := Label.new()
+	title.text = "WASTED TIME"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 34)
+	title.add_theme_color_override("font_color", Color(0.95, 0.78, 0.36))
+	column.add_child(title)
+
+	var subtitle := Label.new()
+	subtitle.text = "A Fantasy Adventure"
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	subtitle.add_theme_font_size_override("font_size", 16)
+	subtitle.add_theme_color_override("font_color", Color(0.78, 0.76, 0.72))
+	column.add_child(subtitle)
+
+	var start_button := Button.new()
+	start_button.text = "START GAME"
+	start_button.custom_minimum_size = Vector2(280, 58)
+	start_button.add_theme_font_size_override("font_size", 22)
+	start_button.pressed.connect(_start_game)
+	column.add_child(start_button)
+
+	var exit_button := Button.new()
+	exit_button.text = "EXIT THE GAME"
+	exit_button.custom_minimum_size = Vector2(280, 52)
+	exit_button.add_theme_font_size_override("font_size", 19)
+	exit_button.pressed.connect(_exit_game)
+	column.add_child(exit_button)
+
+func _start_game() -> void:
+	if main_menu != null:
+		main_menu.queue_free()
+	main_menu = null
+	player.set_process_input(true)
+	player.set_physics_process(true)
+	player.hud.visible = true
+
+func _exit_game() -> void:
+	get_tree().quit()
 
 # ---------- setup ----------
 
