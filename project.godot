@@ -24,3 +24,5 @@ textures/vram_compression/import_etc2_astc=true
 # Mobile-friendly baseline: GL Compatibility is retained for Android 11 Go devices.
 # Keep expensive post-processing disabled until tested on target hardware.
 textures/default_filters/use_nearest_mipmap_filter=false
+
+# Rebuild Android package with the updated application icon.
