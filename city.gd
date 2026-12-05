@@ -1157,3 +1157,4 @@ func _flush(mesh: Mesh, mat: Material, xfs: Array[Transform3D], cols: Array[Colo
 		if lod_end > 0.0:
 			inst.visibility_range_end = lod_end
 		add_child(inst)
+
