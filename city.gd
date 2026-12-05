@@ -389,10 +389,10 @@ func _reference_timber_house(cx: float, cz: float, s: float, h: float, sx: float
 	var tile_colors := [Color(0.78, 0.47, 0.27), Color(0.88, 0.61, 0.38), Color(0.68, 0.37, 0.25), Color(0.94, 0.70, 0.46)]
 	for side in [-1.0, 1.0]:
 		for row in range(7):
-			var zoff := side * (0.65 + row * 1.0)
-			var yoff := h + roof_h * 0.70 - row * 0.48
+			var zoff: float = side * (0.65 + float(row) * 1.0)
+			var yoff: float = h + roof_h * 0.70 - float(row) * 0.48
 			for col in range(-8, 9):
-				var xoff := col * 0.95 + (0.42 if row % 2 == 1 else 0.0)
+				var xoff: float = float(col) * 0.95 + (0.42 if row % 2 == 1 else 0.0)
 				var tile_color: Color = tile_colors[(col + row * 3 + 32) % tile_colors.size()]
 				var tile_rot := Basis(Vector3.RIGHT, side * 0.48)
 				shutter_xf.append(Transform3D(tile_rot * Basis.from_scale(Vector3(0.92, 0.12, 0.92)), Vector3(cx + xoff, yoff, cz + zoff)))
