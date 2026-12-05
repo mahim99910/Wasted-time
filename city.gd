@@ -310,7 +310,82 @@ func _build_blocks() -> void:
 				for sz: float in [-1.0, 1.0]:
 					var s := rng.randf_range(9.0, 11.8)
 					var h := clampf(base + rng.randf_range(-2.5, 3.5), 7.5, 17.5)
-					_building(bx + sx * 8.0, bz + sz * 8.0, s, h, sx, sz)
+					if i == 1 and j == 0 and sx == -1.0 and sz == -1.0:
+						_reference_timber_house(bx + sx * 8.0, bz + sz * 8.0, s, maxf(h, 12.0), sx, sz)
+					else:
+						_building(bx + sx * 8.0, bz + sz * 8.0, s, h, sx, sz)
+
+# One handcrafted reference-style test house. Only one city slot uses this design.
+func _reference_timber_house(cx: float, cz: float, s: float, h: float, sx: float, sz: float) -> void:
+	var half := s * 0.5
+	var lower_h := 5.8
+	var upper_h := h - lower_h
+	var plaster := m_plasters[0]
+	var stone := stones[1]
+	# Solid building masses retain physical collision on the building itself.
+	_solid_box(Vector3(cx, lower_h * 0.5, cz), Vector3(s, lower_h, s), stone)
+	_solid_box(Vector3(cx, lower_h + upper_h * 0.5, cz), Vector3(s + 0.9, upper_h, s + 0.9), plaster)
+	_base_and_cornice(cx, cz, s, lower_h, true)
+	# Jettied upper floor and exposed dark oak framing on all four elevations.
+	for face in 4:
+		var rot := Basis(Vector3.UP, face * PI * 0.5)
+		var normal := rot * Vector3(0, 0, 1)
+		var right := rot * Vector3(1, 0, 0)
+		var wall := Vector3(cx, 0, cz) + normal * (half + 0.48)
+		var top_y := lower_h + upper_h
+		_beam(wall + Vector3(0, lower_h + 0.16, 0), Vector3(s + 1.2, 0.28, 0.18), rot)
+		_beam(wall + Vector3(0, top_y - 0.16, 0), Vector3(s + 1.2, 0.28, 0.18), rot)
+		for k in range(5):
+			var xoff := -half + 0.35 + k * ((s - 0.7) / 4.0)
+			_beam(wall + right * xoff + Vector3(0, (lower_h + top_y) * 0.5, 0), Vector3(0.24, upper_h - 0.2, 0.18), rot)
+		# Traditional diagonal braces in each plaster panel.
+		for k in range(4):
+			var xoff := -half + (k + 0.5) * s / 4.0
+			var brace_len := minf(s / 4.0 - 0.3, upper_h * 0.42)
+			var brace_angle := atan2(brace_len, s / 4.0 - 0.3)
+			_beam(wall + right * xoff + Vector3(0, lower_h + upper_h * 0.5, 0), Vector3(brace_len, 0.13, 0.16), rot * Basis(Vector3(0, 0, 1), brace_angle))
+		# Upper-storey rectangular-looking paired windows with timber surrounds.
+		var window_y := lower_h + upper_h * 0.56
+		for xoff in [-s * 0.24, s * 0.24]:
+			var wp := wall + right * xoff + Vector3(0, window_y, 0)
+			_arch_window(wp, rot, 1.25, 1.8, Color(1.0, 0.72, 0.42))
+			_beam(wp + right * -0.78, Vector3(0.12, 2.2, 0.16), rot)
+			_beam(wp + right * 0.78, Vector3(0.12, 2.2, 0.16), rot)
+			_beam(wp + Vector3(0, 1.08, 0), Vector3(1.7, 0.12, 0.16), rot)
+			_beam(wp + Vector3(0, -1.08, 0), Vector3(1.7, 0.12, 0.16), rot)
+		# Stone lower-floor shop windows and deep timber lintels.
+		var lower_wp := wall + Vector3(0, 3.0, 0)
+		if face == 0:
+			_arch_door(lower_wp + right * (s * 0.27) + Vector3(0, -1.0, 0), rot, 1.55, 3.7)
+			_arch_window(lower_wp + right * (-s * 0.25), rot, 1.8, 2.0, Color(0.95, 0.68, 0.34))
+			_beam(lower_wp + Vector3(0, 1.35, 0), Vector3(s * 0.82, 0.22, 0.2), rot)
+			_beam(lower_wp + normal * 0.45 + Vector3(0, 0.15, 0), Vector3(s * 0.9, 0.22, 1.0), rot)
+		else:
+			_arch_window(lower_wp, rot, 1.7, 2.1, Color(0.95, 0.68, 0.34))
+	# Projecting upper floor, carved stone corner blocks, and a hanging shop sign.
+	for side in [-1.0, 1.0]:
+		_stone(Vector3(cx + side * (half + 0.43), lower_h - 0.3, cz), Vector3(0.65, 0.8, s + 0.8))
+		_stone(Vector3(cx, lower_h - 0.3, cz + side * (half + 0.43)), Vector3(s + 0.8, 0.8, 0.65))
+	var front_rot := Basis(Vector3.UP, PI * 0.5 * sx)
+	var front_normal := Vector3(sx, 0, 0)
+	var sign_pos := Vector3(cx, 4.5, cz) + front_normal * (half + 1.0)
+	_beam(sign_pos + Vector3(0, 0.8, 0), Vector3(0.16, 1.6, 0.16), front_rot)
+	_stone(sign_pos + Vector3(0, 0.0, 0), Vector3(1.8, 0.85, 0.18), front_rot)
+	# Steep, irregular-looking gabled tiled roof, ridge cap, exposed rafters and chimney.
+	var roof_h := 6.0
+	var roof := MeshInstance3D.new()
+	var prism := PrismMesh.new()
+	prism.size = Vector3(s + 2.0, roof_h, s + 1.8)
+	prism.left_to_right = 0.5
+	roof.mesh = prism
+	roof.material_override = m_roofs[1]
+	roof.position = Vector3(cx, h + roof_h * 0.36, cz)
+	add_child(roof)
+	_beam(Vector3(cx, h + roof_h * 0.73, cz), Vector3(0.28, 0.28, s + 2.0))
+	for side in [-1.0, 1.0]:
+		_beam(Vector3(cx + side * (half + 0.85), h + 0.8, cz), Vector3(0.22, 0.22, s + 1.5))
+		_beam(Vector3(cx, h + 0.8, cz + side * (half + 0.8)), Vector3(s + 1.5, 0.22, 0.22))
+	_chimney(Vector3(cx - half * 0.55, h + roof_h * 0.48, cz + half * 0.28))
 
 func _building(cx: float, cz: float, s: float, h: float, sx: float, sz: float) -> void:
 	var r := rng.randf()
