@@ -402,6 +402,21 @@ func _build_entrance() -> void:
 		_box("Open gate carved panel", Vector3(float(side) * 6.0, 5.4, -6.35), Vector3(0.24, 5.8, 0.16), "gold")
 
 func _build_interiors() -> void:
+	# Room dividers create distinct chambers while preserving broad walk-through doors.
+	for z in [-29.0, -47.0, -68.0]:
+		for side in [-1, 1]:
+			var sx := float(side)
+			_box("Side chamber partition A", Vector3(sx * 32.5, 6.8, z), Vector3(7, 10.2, 0.7), "limestone", true)
+			_box("Side chamber partition B", Vector3(sx * 21.5, 6.8, z), Vector3(7, 10.2, 0.7), "limestone", true)
+			_mesh_instance("Side chamber pointed doorway", _arch_ring_mesh(4.8, 8.6, 0.48), Vector3(sx * 27.0, 1.8, z + 0.42), "light_stone")
+	# Coffered ceilings close the interior volume and give each wing a readable scale.
+	_box("Central gallery ceiling", Vector3(0, 15.0, -39), Vector3(27.5, 0.55, 59), "slate")
+	_box("West wing ceiling", Vector3(-27.0, 15.0, -39), Vector3(19.0, 0.55, 59), "slate")
+	_box("East wing ceiling", Vector3(27.0, 15.0, -39), Vector3(19.0, 0.55, 59), "slate")
+	for z in [-20.0, -30.0, -40.0, -50.0, -60.0]:
+		_box("Central ceiling cross rib", Vector3(0, 14.55, z), Vector3(27.0, 0.38, 0.55), "gold")
+		for side in [-1, 1]:
+			_box("Wing ceiling cross rib", Vector3(float(side) * 27.0, 14.55, z), Vector3(18.0, 0.38, 0.55), "gold")
 	# The interior uses a clear central gallery with connected side-room openings.
 	_box("Main entrance hall carpet", Vector3(0, 1.91, -18), Vector3(10, 0.08, 9), "carpet")
 	_box("Audience hall carpet", Vector3(0, 1.91, -36), Vector3(12, 0.08, 15), "carpet")
