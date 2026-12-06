@@ -4,6 +4,7 @@ extends Node3D
 const CITY_SCRIPT: Script = preload("res://city.gd")
 const PLAYER_SCRIPT: Script = preload("res://player.gd")
 const CITY2_SCENE: PackedScene = preload("res://city2.tscn")
+const CITY3_SCENE: PackedScene = preload("res://city3.tscn")
 # Day/night cycle, sky, sun, moon and stars. Spawns the city and the player.
 
 const DAY_LENGTH := 360.0   # real seconds for one full 24h day
@@ -29,6 +30,7 @@ var star_dome: Node3D
 var star_mat: StandardMaterial3D
 var city: Node3D
 var city2: Node3D
+var city3: Node3D
 var city_select_layer: CanvasLayer
 var player: CharacterBody3D
 var hud: Control
@@ -309,6 +311,9 @@ func _show_city_selection() -> void:
 	var c2 := _make_menu_button("CITY 2  ·  GRAND PALACE", true)
 	c2.pressed.connect(_select_city2)
 	col.add_child(c2)
+	var c3 := _make_menu_button("CITY 3  ·  CASTLE WALLS", true)
+	c3.pressed.connect(_select_city3)
+	col.add_child(c3)
 	var back := _make_menu_button("BACK TO GAME" if return_to_city_after_selection else "BACK", false)
 	back.pressed.connect(_resume_city if return_to_city_after_selection else _back_to_title)
 	col.add_child(back)
@@ -325,6 +330,9 @@ func _select_city1() -> void:
 	if is_instance_valid(city2):
 		city2.visible = false
 		city2.process_mode = Node.PROCESS_MODE_DISABLED
+	if is_instance_valid(city3):
+		city3.visible = false
+		city3.process_mode = Node.PROCESS_MODE_DISABLED
 	city.visible = true
 	city.process_mode = Node.PROCESS_MODE_INHERIT
 	player.position = Vector3(0, 1, 12)
@@ -342,6 +350,9 @@ func _select_city2() -> void:
 		city_select_layer.queue_free()
 	city.visible = false
 	city.process_mode = Node.PROCESS_MODE_DISABLED
+	if is_instance_valid(city3):
+		city3.visible = false
+		city3.process_mode = Node.PROCESS_MODE_DISABLED
 	if not is_instance_valid(city2):
 		city2 = CITY2_SCENE.instantiate() as Node3D
 		add_child(city2)
@@ -359,11 +370,41 @@ func _select_city2() -> void:
 	# City 2 disables real-time shadows to keep palace rendering smooth on low-end Android.
 	sun.shadow_enabled = false
 
+
+func _select_city3() -> void:
+	player.collision_mask = 1
+	if is_instance_valid(city_select_layer):
+		city_select_layer.queue_free()
+	city.visible = false
+	city.process_mode = Node.PROCESS_MODE_DISABLED
+	if is_instance_valid(city2):
+		city2.visible = false
+		city2.process_mode = Node.PROCESS_MODE_DISABLED
+	if not is_instance_valid(city3):
+		city3 = CITY3_SCENE.instantiate() as Node3D
+		add_child(city3)
+	else:
+		city3.visible = true
+		city3.process_mode = Node.PROCESS_MODE_INHERIT
+	player.position = Vector3(0, 1.0, 12)
+	player.velocity = Vector3.ZERO
+	player.yaw = 0.0
+	player.set_process_input(true)
+	player.set_physics_process(true)
+	player.hud.visible = true
+	city_menu_button.visible = true
+	return_to_city_after_selection = false
+	# City 3 uses the GLB wall modules without real-time shadows for mobile performance.
+	sun.shadow_enabled = false
+
 func _recover_player(target_player: CharacterBody3D) -> void:
 	if not is_instance_valid(target_player):
 		return
 	if is_instance_valid(city2) and city2.visible:
 		target_player.global_position = Vector3(0.0, 1.0, 43.0)
+		target_player.velocity = Vector3.ZERO
+	elif is_instance_valid(city3) and city3.visible:
+		target_player.global_position = Vector3(0.0, 1.0, 12.0)
 		target_player.velocity = Vector3.ZERO
 	else:
 		target_player.global_position = Vector3(0.0, 1.0, 12.0)
