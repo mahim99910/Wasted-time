@@ -23,10 +23,12 @@ func _on_body_entered(body: Node3D) -> void:
 		if destination_mode == "interior" and main.has_method("_enter_palace_interior"):
 			_is_switching = true
 			main.call("_enter_palace_interior", body)
+			_is_switching = false
 			return
 		if destination_mode == "exterior" and main.has_method("_exit_palace_interior"):
 			_is_switching = true
 			main.call("_exit_palace_interior", body)
+			_is_switching = false
 			return
 	# Fallback for standalone use; the integrated game uses the shared-player path above.
 	if target_scene_path != "":
