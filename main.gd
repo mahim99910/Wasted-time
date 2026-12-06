@@ -34,6 +34,8 @@ var player: CharacterBody3D
 var hud: Control
 var hud_refresh := 0.0
 var main_menu: Control
+var city_menu_button: Button
+var return_to_city_after_selection := false
 
 func _ready() -> void:
 	_build_sky()
@@ -47,6 +49,7 @@ func _ready() -> void:
 	add_child(player)
 	player.position = Vector3(0, 1, 12)
 	_build_hud()
+	_build_city_menu_button()
 	_build_main_menu()
 	_apply_time()
 
@@ -216,6 +219,45 @@ func _make_menu_button(caption: String, primary: bool) -> Button:
 	button.add_theme_stylebox_override("focus", focus)
 	return button
 
+func _build_city_menu_button() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 90
+	add_child(layer)
+	city_menu_button = Button.new()
+	city_menu_button.text = "CITY MENU"
+	city_menu_button.anchor_left = 1.0
+	city_menu_button.anchor_right = 1.0
+	city_menu_button.offset_left = -150
+	city_menu_button.offset_right = -18
+	city_menu_button.offset_top = 18
+	city_menu_button.offset_bottom = 64
+	city_menu_button.custom_minimum_size = Vector2(132, 46)
+	city_menu_button.add_theme_font_size_override("font_size", 15)
+	city_menu_button.visible = false
+	city_menu_button.pressed.connect(_return_to_city_menu)
+	layer.add_child(city_menu_button)
+
+func _return_to_city_menu() -> void:
+	if is_instance_valid(player):
+		player.set_physics_process(false)
+		player.set_process_input(false)
+		player.hud.visible = false
+		player.velocity = Vector3.ZERO
+	return_to_city_after_selection = true
+	city_menu_button.visible = false
+	_show_city_selection()
+
+func _resume_city() -> void:
+	if is_instance_valid(city_select_layer):
+		city_select_layer.queue_free()
+	city_select_layer = null
+	return_to_city_after_selection = false
+	if is_instance_valid(player):
+		player.set_process_input(true)
+		player.set_physics_process(true)
+		player.hud.visible = true
+	city_menu_button.visible = true
+
 func _start_game() -> void:
 	if is_instance_valid(main_menu):
 		main_menu.queue_free()
@@ -267,8 +309,8 @@ func _show_city_selection() -> void:
 	var c2 := _make_menu_button("CITY 2  ·  GRAND PALACE", true)
 	c2.pressed.connect(_select_city2)
 	col.add_child(c2)
-	var back := _make_menu_button("BACK", false)
-	back.pressed.connect(_back_to_title)
+	var back := _make_menu_button("BACK TO GAME" if return_to_city_after_selection else "BACK", false)
+	back.pressed.connect(_resume_city if return_to_city_after_selection else _back_to_title)
 	col.add_child(back)
 
 func _back_to_title() -> void:
@@ -291,6 +333,8 @@ func _select_city1() -> void:
 	player.set_process_input(true)
 	player.set_physics_process(true)
 	player.hud.visible = true
+	city_menu_button.visible = true
+	return_to_city_after_selection = false
 
 func _select_city2() -> void:
 	player.collision_mask = 1
@@ -310,6 +354,8 @@ func _select_city2() -> void:
 	player.set_process_input(true)
 	player.set_physics_process(true)
 	player.hud.visible = true
+	city_menu_button.visible = true
+	return_to_city_after_selection = false
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 90.0
 
