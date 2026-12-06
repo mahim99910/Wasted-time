@@ -284,6 +284,7 @@ func _back_to_title() -> void:
 	_build_main_menu()
 
 func _select_city1() -> void:
+	player.collision_mask = 1
 	if is_instance_valid(city3):
 		city3.visible = false
 		city3.process_mode = Node.PROCESS_MODE_DISABLED
@@ -305,6 +306,7 @@ func _select_city1() -> void:
 	player.hud.visible = true
 
 func _select_city2() -> void:
+	player.collision_mask = 1
 	if is_instance_valid(city3):
 		city3.visible = false
 		city3.process_mode = Node.PROCESS_MODE_DISABLED
@@ -332,6 +334,7 @@ func _select_city2() -> void:
 
 
 func _select_city3() -> void:
+	player.collision_mask = 2
 	if is_instance_valid(city_select_layer):
 		city_select_layer.queue_free()
 	city.visible = false
@@ -374,6 +377,7 @@ func _enable_player_controls() -> void:
 	player.hud.visible = true
 
 func _enter_palace_interior(body: Node3D) -> void:
+	player.collision_mask = 4
 	if not is_instance_valid(palace_interior) or not is_instance_valid(city3):
 		return
 	city3.visible = false
@@ -386,6 +390,7 @@ func _enter_palace_interior(body: Node3D) -> void:
 	_enable_player_controls()
 
 func _exit_palace_interior(body: Node3D) -> void:
+	player.collision_mask = 2
 	if not is_instance_valid(palace_interior) or not is_instance_valid(city3):
 		return
 	palace_interior.visible = false
