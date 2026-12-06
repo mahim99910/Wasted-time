@@ -90,7 +90,7 @@ func _build_farmhouse() -> void:
 		return
 	farmhouse.name = "Farmhouse"
 	farmhouse.position = Vector3(0.0, 0.0, -40.0)
-	farmhouse.scale = Vector3(0.45, 0.45, 0.45)
+	farmhouse.scale = Vector3(0.90, 0.90, 0.90)
 	add_child(farmhouse)
 	_add_farmhouse_collisions(farmhouse)
 
