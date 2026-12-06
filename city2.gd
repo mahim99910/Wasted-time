@@ -26,6 +26,7 @@ var gate_action_button: Button
 var gate_open := false
 var gate_animating := false
 var gate_player_near := false
+var gate_interaction_point := Vector3(0.0, 1.0, -12.0)
 
 func _ready() -> void:
 	_make_materials()
@@ -43,6 +44,19 @@ func _ready() -> void:
 	_build_mezzanine()
 	# Deliberately no local directional light: main.gd owns the day/night sun.
 	# A second sun was the major source of City 2's washed-out lighting.
+
+func _process(_delta: float) -> void:
+	# Poll the main-scene Player directly; Area3D signals were unreliable on mobile.
+	var player := get_parent().get_node_or_null("Player") as CharacterBody3D
+	var near := false
+	if is_instance_valid(player) and visible and process_mode != Node.PROCESS_MODE_DISABLED:
+		var p := to_local(player.global_position)
+		var dxz := Vector2(p.x - gate_interaction_point.x, p.z - gate_interaction_point.z).length()
+		near = dxz <= 10.0 and absf(p.y - gate_interaction_point.y) <= 5.0
+	gate_player_near = near
+	if is_instance_valid(gate_action_button):
+		gate_action_button.visible = near
+
 
 func _make_materials() -> void:
 	for key in C:
@@ -550,9 +564,9 @@ func _create_hinged_gate_leaf(is_left: bool) -> void:
 	hinge.name = "LeftSwingingGate" if is_left else "RightSwingingGate"
 	hinge.collision_layer = 1
 	hinge.collision_mask = 1
-	hinge.position = Vector3(-6.1 if is_left else 6.1, 8.8, -7.05)
+	hinge.position = Vector3(-7.0 if is_left else 7.0, 8.8, -7.05)
 
-	var leaf_width := 6.1
+	var leaf_width := 7.0
 	var leaf_height := 13.5
 	var leaf_x := leaf_width * 0.5 if is_left else -leaf_width * 0.5
 
@@ -633,30 +647,16 @@ func _build_gate_collision() -> void:
 
 
 func _build_gate_interaction() -> void:
-	var area := Area3D.new()
-	area.name = "PalaceGateInteractionArea"
-	area.position = Vector3(0.0, 2.0, -13.0)
-	area.collision_layer = 0
-	area.collision_mask = 1
-	var proximity := CollisionShape3D.new()
-	var proximity_shape := SphereShape3D.new()
-	proximity_shape.radius = 5.5
-	proximity.shape = proximity_shape
-	area.add_child(proximity)
-	area.body_entered.connect(_on_gate_player_entered)
-	area.body_exited.connect(_on_gate_player_exited)
-	add_child(area)
-
 	var layer := CanvasLayer.new()
 	layer.name = "GateInteractionUI"
-	layer.layer = 5
+	layer.layer = 20
 	add_child(layer)
 	var button := Button.new()
 	button.name = "GateActionButton"
 	button.text = "OPEN GATE"
-	button.custom_minimum_size = Vector2(190, 54)
+	button.custom_minimum_size = Vector2(220, 64)
 	button.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	button.position = Vector2(-95, -112)
+	button.position = Vector2(-110, -150)
 	button.visible = false
 	button.focus_mode = Control.FOCUS_NONE
 	button.add_theme_font_size_override("font_size", 19)
