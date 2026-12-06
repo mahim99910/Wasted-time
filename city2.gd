@@ -31,6 +31,7 @@ func _ready() -> void:
 	_build_towers()
 	_build_roofs()
 	_build_entrance()
+	_build_gate_model()
 	_build_gate_collision()
 	_build_interiors()
 	_build_mezzanine()
@@ -308,9 +309,6 @@ func _build_front_facade() -> void:
 	_box("Portal shadow recess", Vector3(0, 8.2, -6.98), Vector3(13.5, 12.7, 0.18), "slate")
 	_mesh_instance("Monumental pointed portal surround", _arch_ring_mesh(15.4, 14.5, 1.35), Vector3(0, 2.0, -6.78), "light_stone")
 	_mesh_instance("Portal inner arch", _arch_ring_mesh(12.4, 12.0, 0.55), Vector3(0, 2.0, -6.72), "gold")
-	# Door leaves are folded back against the jambs; central passage stays open.
-	_box("Left open oak gate", Vector3(-6.1, 5.4, -6.45), Vector3(0.42, 6.8, 1.2), "wood", true)
-	_box("Right open oak gate", Vector3(6.1, 5.4, -6.45), Vector3(0.42, 6.8, 1.2), "wood", true)
 	# Carved entrance piers and capitals.
 	for side in [-1, 1]:
 		var xx := float(side) * 8.8
@@ -400,9 +398,6 @@ func _build_entrance() -> void:
 		_box("Gold stair handrail", Vector3(x, 2.7, -1.1), Vector3(0.35, 0.32, 14), "gold")
 	# Door opening is 14m wide and unobstructed; the portal frame surrounds it.
 	_box("Entry vestibule floor", Vector3(0, 1.94, -13.5), Vector3(14, 0.28, 10), "marble", true)
-	# Decorative carved panels sit on the folded-back door leaves, not across the route.
-	for side in [-1, 1]:
-		_box("Open gate carved panel", Vector3(float(side) * 6.0, 5.4, -6.35), Vector3(0.24, 5.8, 0.16), "gold")
 
 func _build_interiors() -> void:
 	# Room dividers create distinct chambers while preserving broad walk-through doors.
@@ -499,13 +494,44 @@ func _build_mezzanine() -> void:
 			_box("Upper gallery carved panel", Vector3(sx * 36.45, 12.7, z), Vector3(0.18, 1.7, 5.0), "gold")
 
 
+func _build_gate_model() -> void:
+	# Imported OBJ gate, scaled from the model's centimetre-sized coordinates
+	# to a 12.56m wide x 13.61m tall closed palace entrance.
+	var gate_resource := load("res://Door and Frame 3.obj")
+	if gate_resource == null:
+		push_error("Palace gate OBJ could not be loaded.")
+		return
+	if gate_resource is PackedScene:
+		var gate_instance := (gate_resource as PackedScene).instantiate()
+		gate_instance.name = "ClosedPalaceGateModel"
+		gate_instance.position = Vector3(0.0, 2.16, -7.05)
+		gate_instance.scale = Vector3(0.035, 0.035, 0.035)
+		add_child(gate_instance)
+	elif gate_resource is Mesh:
+		var gate_mesh := MeshInstance3D.new()
+		gate_mesh.name = "ClosedPalaceGateModel"
+		gate_mesh.mesh = gate_resource
+		gate_mesh.position = Vector3(0.0, 2.16, -7.05)
+		gate_mesh.scale = Vector3(0.035, 0.035, 0.035)
+		add_child(gate_mesh)
+	else:
+		push_error("Palace gate OBJ imported as an unsupported resource type: " + str(gate_resource.get_class()))
+
+
 func _build_gate_collision() -> void:
-	# Solid collision on the gate frame and the two folded-open gate leaves.
-	# The central 12m passage remains clear so the player can enter the palace.
+	# The closed gate blocks the full central entrance; frame and lintel remain solid.
 	var gate := StaticBody3D.new()
 	gate.name = "PalaceGateCollision"
 	gate.collision_layer = 1
 	gate.collision_mask = 1
+
+	var door_shape := BoxShape3D.new()
+	door_shape.size = Vector3(12.4, 13.5, 1.5)
+	var door_collision := CollisionShape3D.new()
+	door_collision.name = "ClosedDoorCollision"
+	door_collision.shape = door_shape
+	door_collision.position = Vector3(0.0, 8.8, -7.05)
+	gate.add_child(door_collision)
 
 	var left_jamb := BoxShape3D.new()
 	left_jamb.size = Vector3(1.0, 13.8, 1.8)
