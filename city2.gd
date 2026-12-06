@@ -3,10 +3,10 @@ extends Node3D
 # No vegetation. Uses the shared world/day-night lighting from main.gd.
 
 const C := {
-	"limestone": Color(0.59, 0.53, 0.44),
-	"light_stone": Color(0.73, 0.66, 0.54),
+	"limestone": Color(0.49, 0.43, 0.35),
+	"light_stone": Color(0.63, 0.56, 0.45),
 	"shadow_stone": Color(0.34, 0.32, 0.30),
-	"marble": Color(0.64, 0.65, 0.62),
+	"marble": Color(0.56, 0.57, 0.54),
 	"slate": Color(0.075, 0.105, 0.15),
 	"slate_blue": Color(0.105, 0.16, 0.22),
 	"gold": Color(0.48, 0.32, 0.13),
@@ -16,8 +16,8 @@ const C := {
 	"wood": Color(0.12, 0.065, 0.035),
 	"red": Color(0.25, 0.045, 0.06),
 	"carpet": Color(0.22, 0.045, 0.055),
-	"paving": Color(0.39, 0.37, 0.34),
-	"paving_light": Color(0.49, 0.46, 0.41)
+	"paving": Color(0.35, 0.33, 0.30),
+	"paving_light": Color(0.43, 0.40, 0.35)
 }
 var materials: Dictionary = {}
 
