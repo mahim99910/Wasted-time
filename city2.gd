@@ -20,8 +20,8 @@ const C := {
 	"paving_light": Color(0.43, 0.40, 0.35)
 }
 var materials: Dictionary = {}
-var gate_left_hinge: StaticBody3D
-var gate_right_hinge: StaticBody3D
+var gate_left_hinge: AnimatableBody3D
+var gate_right_hinge: AnimatableBody3D
 var gate_action_button: Button
 var gate_open := false
 var gate_animating := false
@@ -546,7 +546,7 @@ func _hide_named_door_meshes(node: Node) -> void:
 
 func _create_hinged_gate_leaf(is_left: bool) -> void:
 	# Two 6.1m leaves cover the 12.2m entrance and rotate on their own hinges.
-	var hinge := StaticBody3D.new()
+	var hinge := AnimatableBody3D.new()
 	hinge.name = "LeftSwingingGate" if is_left else "RightSwingingGate"
 	hinge.collision_layer = 1
 	hinge.collision_mask = 1
