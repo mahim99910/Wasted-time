@@ -70,7 +70,6 @@ func _ready() -> void:
 	_build_ground()
 	_build_blocks()
 	_build_plaza()
-	_build_cathedral()
 	_build_stalls()
 	_build_trees()
 	_build_walls()
@@ -338,7 +337,6 @@ func _build_blocks() -> void:
 					_building(bx + sx * 8.0, bz + sz * 8.0, s, h, sx, sz)
 	# Place the featured timber-and-stone tavern directly in the player's forward view.
 	# Player spawns at z=12 and faces -Z; the +Z facade faces the spawn.
-	_reference_timber_house(0.0, -22.0, 18.0, 14.0, 1.0, 1.0)
 
 # One handcrafted reference-style test house. Only one city slot uses this design.
 func _reference_timber_house(cx: float, cz: float, s: float, h: float, sx: float, sz: float) -> void:
