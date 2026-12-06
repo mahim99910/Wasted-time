@@ -326,7 +326,7 @@ func _build_palace_shell() -> void:
 
 func _build_front_facade() -> void:
 	# Central portal: layered, recessed, pointed arch with dark inner reveal.
-	_box("Portal shadow recess", Vector3(0, 8.2, -6.98), Vector3(13.5, 12.7, 0.18), "slate")
+	# Keep the portal opening visually empty. The old full rectangular slate panel\n	# looked like a second closed gate even when both hinged leaves were open.
 	_mesh_instance("Monumental pointed portal surround", _arch_ring_mesh(15.4, 14.5, 1.35), Vector3(0, 2.0, -6.78), "light_stone")
 	_mesh_instance("Portal inner arch", _arch_ring_mesh(12.4, 12.0, 0.55), Vector3(0, 2.0, -6.72), "gold")
 	# Carved entrance piers and capitals.
