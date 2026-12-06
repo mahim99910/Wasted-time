@@ -69,6 +69,7 @@ func _ready() -> void:
 	arch_mesh = _make_arch_mesh()
 	_build_ground()
 	_build_blocks()
+	_build_farmhouse()
 	_build_plaza()
 	_build_stalls()
 	_build_trees()
@@ -76,6 +77,34 @@ func _ready() -> void:
 	_build_lamps()
 	_build_airships()
 	_flush_all()
+
+func _build_farmhouse() -> void:
+	var model_path := "res://Farm house by Poly by Google - bHyQe5jzdiQ.glb"
+	var packed := load(model_path) as PackedScene
+	if packed == null:
+		push_warning("Farmhouse GLB could not be loaded: " + model_path)
+		return
+	var farmhouse := packed.instantiate() as Node3D
+	if farmhouse == null:
+		push_warning("Farmhouse GLB did not instantiate as Node3D.")
+		return
+	farmhouse.name = "Farmhouse"
+	farmhouse.position = Vector3(0.0, 0.0, -40.0)
+	farmhouse.scale = Vector3(0.45, 0.45, 0.45)
+	add_child(farmhouse)
+	_add_farmhouse_collisions(farmhouse)
+
+func _add_farmhouse_collisions(node: Node) -> void:
+	for child in node.get_children():
+		if child is MeshInstance3D and child.mesh != null:
+			var body := StaticBody3D.new()
+			body.name = "FarmhouseCollision"
+			body.transform = child.transform
+			var collision := CollisionShape3D.new()
+			collision.shape = child.mesh.create_trimesh_shape()
+			body.add_child(collision)
+			child.get_parent().add_child(body)
+		_add_farmhouse_collisions(child)
 
 func _process(delta: float) -> void:
 	for s in ships:
