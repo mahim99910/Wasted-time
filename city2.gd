@@ -31,6 +31,7 @@ func _ready() -> void:
 	_build_roofs()
 	_build_entrance()
 	_build_interiors()
+	_build_mezzanine()
 	# Deliberately no local directional light: main.gd owns the day/night sun.
 	# A second sun was the major source of City 2's washed-out lighting.
 
@@ -466,3 +467,21 @@ func _build_interiors() -> void:
 	# Gold and stone coffered ceiling ribs make the throne room read as a hall.
 	for x in [-12.0, -6.0, 0.0, 6.0, 12.0]:
 		_box("Throne ceiling rib", Vector3(x, 14.7, -58), Vector3(0.45, 0.6, 22), "gold")
+
+
+func _build_mezzanine() -> void:
+	# Walkable upper galleries with continuous collision and two stair connections.
+	for side in [-1, 1]:
+		var sx := float(side)
+		_box("Upper gallery stone floor", Vector3(sx * 27.0, 10.35, -39), Vector3(18.5, 0.45, 58), "marble", true)
+		_box("Upper gallery outer parapet", Vector3(sx * 36.0, 11.35, -39), Vector3(0.55, 1.55, 58), "light_stone", true)
+		_box("Upper gallery inner rail base", Vector3(sx * 17.9, 11.0, -39), Vector3(0.35, 0.75, 58), "gold", true)
+		for i in range(18):
+			var z := -14.0 - float(i) * 0.88
+			var y := 2.35 + float(i) * 0.45
+			_box("Upper gallery stair", Vector3(sx * 17.2, y, z), Vector3(3.0, 0.5, 1.02), "marble", true)
+			_box("Upper stair gold nosing", Vector3(sx * 17.2, y + 0.26, z - 0.45), Vector3(3.0, 0.10, 0.12), "gold")
+		_box("Upper stair handrail", Vector3(sx * 15.45, 6.4, -21.5), Vector3(0.25, 0.25, 17.5), "gold")
+		_box("Upper gallery cross balcony", Vector3(sx * 27.0, 11.35, -16.5), Vector3(18.5, 1.4, 0.45), "light_stone", true)
+		for z in [-24.0, -38.0, -52.0, -65.0]:
+			_box("Upper gallery carved panel", Vector3(sx * 36.45, 12.7, z), Vector3(0.18, 1.7, 5.0), "gold")
