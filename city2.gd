@@ -26,7 +26,7 @@ var gate_action_button: Button
 var gate_open := false
 var gate_animating := false
 var gate_player_near := false
-var gate_interaction_point := Vector3(0.0, 1.0, -12.0)
+var gate_interaction_point := Vector3(0.0, 1.0, -7.05)
 
 func _ready() -> void:
 	_make_materials()
@@ -52,7 +52,7 @@ func _process(_delta: float) -> void:
 	if is_instance_valid(player) and visible and process_mode != Node.PROCESS_MODE_DISABLED:
 		var p := to_local(player.global_position)
 		var dxz := Vector2(p.x - gate_interaction_point.x, p.z - gate_interaction_point.z).length()
-		near = dxz <= 10.0 and absf(p.y - gate_interaction_point.y) <= 5.0
+		near = dxz <= 16.0 and absf(p.y - gate_interaction_point.y) <= 8.0
 	gate_player_near = near
 	if is_instance_valid(gate_action_button):
 		gate_action_button.visible = near
@@ -564,9 +564,9 @@ func _create_hinged_gate_leaf(is_left: bool) -> void:
 	hinge.name = "LeftSwingingGate" if is_left else "RightSwingingGate"
 	hinge.collision_layer = 1
 	hinge.collision_mask = 1
-	hinge.position = Vector3(-7.0 if is_left else 7.0, 8.8, -7.05)
+	hinge.position = Vector3(-8.0 if is_left else 8.0, 8.8, -7.05)
 
-	var leaf_width := 7.0
+	var leaf_width := 8.0
 	var leaf_height := 13.5
 	var leaf_x := leaf_width * 0.5 if is_left else -leaf_width * 0.5
 
@@ -621,23 +621,23 @@ func _build_gate_collision() -> void:
 	frame.collision_mask = 1
 
 	var left_jamb := BoxShape3D.new()
-	left_jamb.size = Vector3(1.0, 13.8, 1.8)
+	left_jamb.size = Vector3(0.8, 13.8, 1.8)
 	var left_shape := CollisionShape3D.new()
 	left_shape.name = "LeftGateJambCollision"
 	left_shape.shape = left_jamb
-	left_shape.position = Vector3(-7.35, 8.9, -7.05)
+	left_shape.position = Vector3(-8.0, 8.9, -7.05)
 	frame.add_child(left_shape)
 
 	var right_jamb := BoxShape3D.new()
-	right_jamb.size = Vector3(1.0, 13.8, 1.8)
+	right_jamb.size = Vector3(0.8, 13.8, 1.8)
 	var right_shape := CollisionShape3D.new()
 	right_shape.name = "RightGateJambCollision"
 	right_shape.shape = right_jamb
-	right_shape.position = Vector3(7.35, 8.9, -7.05)
+	right_shape.position = Vector3(8.0, 8.9, -7.05)
 	frame.add_child(right_shape)
 
 	var lintel := BoxShape3D.new()
-	lintel.size = Vector3(13.7, 1.0, 1.8)
+	lintel.size = Vector3(16.0, 1.0, 1.8)
 	var lintel_shape := CollisionShape3D.new()
 	lintel_shape.name = "GateLintelCollision"
 	lintel_shape.shape = lintel
@@ -654,9 +654,16 @@ func _build_gate_interaction() -> void:
 	var button := Button.new()
 	button.name = "GateActionButton"
 	button.text = "OPEN GATE"
-	button.custom_minimum_size = Vector2(220, 64)
-	button.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	button.position = Vector2(-110, -150)
+	button.custom_minimum_size = Vector2(240, 72)
+	button.anchor_left = 0.5
+	button.anchor_right = 0.5
+	button.anchor_top = 1.0
+	button.anchor_bottom = 1.0
+	button.offset_left = -120
+	button.offset_right = 120
+	button.offset_top = -150
+	button.offset_bottom = -78
+	button.size = Vector2(240, 72)
 	button.visible = false
 	button.focus_mode = Control.FOCUS_NONE
 	button.add_theme_font_size_override("font_size", 19)
