@@ -25,6 +25,7 @@ func _ready() -> void:
 	_make_materials()
 	_build_forecourt()
 	_build_palace_shell()
+	_build_front_wall_infill()
 	_build_front_facade()
 	_build_architecture_details()
 	_build_towers()
@@ -531,3 +532,10 @@ func _build_gate_collision() -> void:
 	gate.add_child(lintel_shape)
 
 	add_child(gate)
+
+
+func _build_front_wall_infill() -> void:
+	# Close the four unintended 2m gaps between the front facade piers.
+	# These infill panels sit behind the decorative lancet windows.
+	for x in [-27.0, -17.0, 17.0, 27.0]:
+		_box("Front facade gap infill", Vector3(x, 8.8, -7.8), Vector3(2.2, 14.0, 1.4), "limestone", true)
