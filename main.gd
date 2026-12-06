@@ -397,6 +397,20 @@ func _exit_palace_interior(body: Node3D) -> void:
 		body.velocity = Vector3.ZERO
 	_enable_player_controls()
 
+func _recover_player(target_player: CharacterBody3D) -> void:
+	if not is_instance_valid(target_player):
+		return
+	if is_instance_valid(palace_interior) and palace_interior.visible:
+		_place_player_at_marker(palace_interior, "EntrySpawn")
+	elif is_instance_valid(city3) and city3.visible:
+		_place_player_at_marker(city3, "MenuSpawn")
+	elif is_instance_valid(city2) and city2.visible:
+		target_player.global_position = Vector3(0.0, 1.0, 43.0)
+		target_player.velocity = Vector3.ZERO
+	else:
+		target_player.global_position = Vector3(0.0, 1.0, 12.0)
+		target_player.velocity = Vector3.ZERO
+
 func _exit_game() -> void:
 	get_tree().quit()
 
