@@ -1,196 +1,287 @@
 extends Node3D
+# City 2: Grand Fantasy Palace. Rebuilt architectural scene for Godot 4.3 GL Compatibility.
+# Shared materials, restrained lighting and no vegetation.
 
-# City 2 — Grand Royal Palace. Geometry and collision are generated locally.
-# Built for Godot 4.3 GL Compatibility; no external assets or plant clutter.
-
-const IVORY := Color(0.82, 0.79, 0.71)
-const MARBLE := Color(0.94, 0.90, 0.82)
-const BLUE := Color(0.055, 0.09, 0.16)
-const ROOF := Color(0.035, 0.055, 0.095)
-const GOLD := Color(0.72, 0.49, 0.17)
-const WOOD := Color(0.20, 0.105, 0.055)
-const DARK := Color(0.16, 0.18, 0.22)
-var materials: Dictionary = {}
+const PALETTE := {
+	"stone": Color(0.67, 0.63, 0.55), "ivory": Color(0.84, 0.80, 0.71),
+	"marble": Color(0.70, 0.73, 0.75), "navy": Color(0.075, 0.12, 0.19),
+	"roof": Color(0.045, 0.065, 0.105), "blue": Color(0.10, 0.22, 0.32),
+	"gold": Color(0.58, 0.40, 0.18), "bright_gold": Color(0.82, 0.66, 0.35),
+	"wood": Color(0.16, 0.075, 0.04), "glass": Color(0.12, 0.29, 0.38),
+	"floor": Color(0.39, 0.43, 0.47), "red": Color(0.31, 0.065, 0.07)
+}
+var mats: Dictionary = {}
 
 func _ready() -> void:
-	_make_materials()
-	_build_courtyard()
-	_build_palace()
-	_build_rooms()
-	_build_lighting()
-
-func _make_materials() -> void:
-	var colors := {"ivory":IVORY,"marble":MARBLE,"blue":BLUE,"roof":ROOF,"gold":GOLD,"wood":WOOD,"dark":DARK}
-	for key in colors:
+	for key in PALETTE:
 		var m := StandardMaterial3D.new()
-		m.albedo_color = colors[key]
-		m.roughness = 0.68
-		if key == "gold":
-			m.metallic = 0.65
-			m.roughness = 0.34
-		materials[key] = m
+		m.albedo_color = PALETTE[key]
+		m.roughness = 0.76
+		if key == "gold" or key == "bright_gold":
+			m.metallic = 0.55
+			m.roughness = 0.38
+		elif key == "glass":
+			m.roughness = 0.24
+		mats[key] = m
+	_courtyard()
+	_shell()
+	_facade_details()
+	_towers()
+	_entrance()
+	_interiors()
+	_lighting()
 
-func _piece(parent: Node3D, label: String, p: Vector3, s: Vector3, mat: String, collision := false) -> void:
+func _box(label: String, p: Vector3, s: Vector3, mat: String, solid := false) -> void:
 	var mesh := BoxMesh.new()
 	mesh.size = s
 	var visual := MeshInstance3D.new()
 	visual.name = label
 	visual.mesh = mesh
-	visual.material_override = materials[mat]
+	visual.material_override = mats[mat]
 	visual.position = p
-	parent.add_child(visual)
-	if collision:
+	add_child(visual)
+	if solid:
 		var body := StaticBody3D.new()
-		body.name = label + "_Solid"
+		body.name = label + "_Collision"
 		body.position = p
 		var shape := BoxShape3D.new()
 		shape.size = s
 		var cs := CollisionShape3D.new()
 		cs.shape = shape
 		body.add_child(cs)
-		parent.add_child(body)
+		add_child(body)
 
-func _round_piece(parent: Node3D, label: String, p: Vector3, radius: float, height: float, mat: String, sides := 24, collision := false) -> void:
+func _cylinder(label: String, p: Vector3, r: float, h: float, mat: String, solid := false, sides := 20) -> void:
 	var mesh := CylinderMesh.new()
-	mesh.top_radius = radius
-	mesh.bottom_radius = radius
-	mesh.height = height
+	mesh.top_radius = r
+	mesh.bottom_radius = r
+	mesh.height = h
 	mesh.radial_segments = sides
 	var visual := MeshInstance3D.new()
 	visual.name = label
 	visual.mesh = mesh
-	visual.material_override = materials[mat]
+	visual.material_override = mats[mat]
 	visual.position = p
-	parent.add_child(visual)
-	if collision:
+	add_child(visual)
+	if solid:
 		var body := StaticBody3D.new()
 		body.position = p
 		var shape := CylinderShape3D.new()
-		shape.radius = radius
-		shape.height = height
+		shape.radius = r
+		shape.height = h
 		var cs := CollisionShape3D.new()
 		cs.shape = shape
 		body.add_child(cs)
-		parent.add_child(body)
+		add_child(body)
 
-func _build_courtyard() -> void:
-	_piece(self,"Palace grounds",Vector3(0,-0.7,0),Vector3(150,1.4,150),"dark",true)
-	_piece(self,"Royal forecourt",Vector3(0,0.08,24),Vector3(90,0.22,68),"marble",true)
-	for i in range(-4,5):
-		_piece(self,"Paving inlay",Vector3(float(i)*10,0.205,24),Vector3(0.12,0.035,65),"gold")
-	for i in range(-2,6):
-		_piece(self,"Paving cross inlay",Vector3(0,0.21,float(i)*10),Vector3(88,0.035,0.12),"gold")
-	_piece(self,"Approach road",Vector3(0,0.03,68),Vector3(28,0.16,36),"ivory",true)
-	# Symmetrical sculptural plinths and standards, intentionally no vegetation.
-	for side in [-1,1]:
-		for i in range(4):
-			var x := float(side)*23.0
-			var z := 2.0 + float(i)*14.0
-			_piece(self,"Ornamental pedestal",Vector3(x,0.7,z),Vector3(3.2,1.4,3.2),"blue",true)
-			_round_piece(self,"Marble standard",Vector3(x,2.6,z),0.82,2.4,"ivory")
-			_round_piece(self,"Gold collar",Vector3(x,3.8,z),0.94,0.25,"gold")
-			_piece(self,"Standard crown",Vector3(x,4.8,z),Vector3(1.3,1.3,1.3),"gold")
+func _orb(label: String, p: Vector3, r: float, mat: String, scale := Vector3.ONE) -> void:
+	var mesh := SphereMesh.new()
+	mesh.radius = r
+	mesh.height = r * 2.0
+	mesh.radial_segments = 20
+	mesh.rings = 10
+	var mi := MeshInstance3D.new()
+	mi.name = label
+	mi.mesh = mesh
+	mi.material_override = mats[mat]
+	mi.position = p
+	mi.scale = scale
+	add_child(mi)
 
-func _build_palace() -> void:
-	_piece(self,"Foundation",Vector3(0,0.8,-39),Vector3(76,1.6,66),"blue",true)
-	_piece(self,"Main floor",Vector3(0,1.72,-39),Vector3(70,0.24,60),"marble",true)
-	# Exterior walls split around the central grand entrance; all walls are solid.
-	_piece(self,"Front west facade",Vector3(-24,9,-7.5),Vector3(22,15,1.6),"ivory",true)
-	_piece(self,"Front east facade",Vector3(24,9,-7.5),Vector3(22,15,1.6),"ivory",true)
-	_piece(self,"Front upper facade",Vector3(0,16.1,-7.5),Vector3(26,4.6,1.6),"ivory",true)
-	_piece(self,"Rear facade",Vector3(0,9.5,-70),Vector3(70,16,1.8),"ivory",true)
-	_piece(self,"West facade",Vector3(-35,9.5,-39),Vector3(1.8,16,62),"ivory",true)
-	_piece(self,"East facade",Vector3(35,9.5,-39),Vector3(1.8,16,62),"ivory",true)
-	# Front entry is open from courtyard to the entrance hall.
-	_piece(self,"West entrance pier",Vector3(-7.8,8,-7.5),Vector3(1.8,13,1.6),"ivory",true)
-	_piece(self,"East entrance pier",Vector3(7.8,8,-7.5),Vector3(1.8,13,1.6),"ivory",true)
-	# Layered rooflines and central pavilion.
-	_piece(self,"Main cornice",Vector3(0,17.7,-39),Vector3(75,0.9,65),"gold")
-	_piece(self,"Main roof",Vector3(0,18.5,-39),Vector3(73,0.8,63),"roof")
-	_piece(self,"Central pavilion",Vector3(0,22,-38),Vector3(31,7,27),"ivory")
-	_piece(self,"Pavilion cap",Vector3(0,25.8,-38),Vector3(33,0.5,29),"gold")
+func _courtyard() -> void:
+	_box("Foundation", Vector3(0,-0.9,0), Vector3(170,1.8,170), "navy", true)
+	_box("Royal forecourt", Vector3(0,-0.05,25), Vector3(94,0.3,78), "floor", true)
+	for x in range(-9,10):
+		for z in range(10):
+			var tone := "marble" if (x+z)%3 == 0 else ("stone" if (x+z)%2 == 0 else "floor")
+			_box("Cut stone paving", Vector3(float(x)*5.0,0.12,float(z)*7.4-8.0), Vector3(4.8,0.22,4.8), tone)
+	_box("Processional dark-stone path", Vector3(0,0.19,26), Vector3(17,0.12,72), "navy")
 	for side in [-1,1]:
-		_piece(self,"Royal wing roof",Vector3(float(side)*24,17.2,-39),Vector3(23,0.9,62),"blue")
-		_piece(self,"Wing roofline",Vector3(float(side)*24,16.7,-39),Vector3(24,0.35,63),"gold")
-		# Tall facade pilasters and window panels.
-		for z in [-17.0,-30.0,-44.0,-58.0]:
-			_piece(self,"Facade pilaster",Vector3(float(side)*33.8,9.5,z),Vector3(0.35,15.5,0.65),"gold")
-			_piece(self,"Tall window",Vector3(float(side)*33.7,10.0,z+2.1),Vector3(0.18,5.0,1.8),"blue")
-	# Corner towers: stacked drums, crown bands, and pointed roof caps.
+		_box("Path gold border", Vector3(float(side)*8.7,0.27,26), Vector3(0.16,0.06,72), "bright_gold")
+		_box("Forecourt balustrade", Vector3(float(side)*29,0.72,25), Vector3(1.1,1.4,58), "ivory", true)
+		for i in range(8):
+			var z := -2.0 + float(i)*7.5
+			_cylinder("Balustrade post", Vector3(float(side)*29,1.7,z), 0.28,1.15,"gold",true,12)
+		_box("Heraldic pedestal", Vector3(float(side)*20.5,1.1,12), Vector3(3.8,2.2,3.8), "navy", true)
+		_cylinder("Pedestal crown", Vector3(float(side)*20.5,2.4,12),1.35,0.5,"gold")
+		_orb("Heraldic jewel", Vector3(float(side)*20.5,3.15,12),0.8,"bright_gold",Vector3(1,1.2,1))
+
+func _shell() -> void:
+	_box("Palace plinth",Vector3(0,0.8,-39),Vector3(78,1.6,68),"navy",true)
+	_box("Interior marble floor",Vector3(0,1.78,-39),Vector3(72,0.28,62),"marble",true)
+	# Front facade is split around the central entrance; the other three walls enclose the palace.
+	_box("Front west facade",Vector3(-24,9.3,-7.8),Vector3(24,15,1.8),"stone",true)
+	_box("Front east facade",Vector3(24,9.3,-7.8),Vector3(24,15,1.8),"stone",true)
+	_box("Front upper lintel",Vector3(0,17,-7.8),Vector3(25,3.4,1.8),"ivory",true)
+	_box("Rear facade",Vector3(0,9.3,-70),Vector3(72,15,1.8),"stone",true)
+	_box("West facade",Vector3(-35.2,9.3,-39),Vector3(1.8,15,62),"stone",true)
+	_box("East facade",Vector3(35.2,9.3,-39),Vector3(1.8,15,62),"stone",true)
+	# Connected upper wings and a raised central pavilion.
+	_box("West upper wing",Vector3(-23.5,18,-39),Vector3(22,4.5,56),"ivory")
+	_box("East upper wing",Vector3(23.5,18,-39),Vector3(22,4.5,56),"ivory")
+	_box("Central upper pavilion",Vector3(0,19.2,-39),Vector3(34,7,30),"ivory")
+	_box("Main roof lower tier",Vector3(0,22,-39),Vector3(76,1,66),"roof")
+	_box("Main gold cornice",Vector3(0,22.65,-39),Vector3(77,0.22,67),"gold")
+	_box("Pavilion roof tier",Vector3(0,23.2,-39),Vector3(39,0.7,35),"blue")
+	_box("Pavilion upper roof",Vector3(0,24,-39),Vector3(35,0.7,31),"roof")
+	_box("Pavilion crown course",Vector3(0,24.5,-39),Vector3(37,0.22,33),"bright_gold")
+
+func _facade_details() -> void:
+	# Tall, deeply framed windows and pilasters break up the long wings.
+	for side in [-1,1]:
+		var sx := float(side)
+		for z in [-18.0,-31.0,-45.0,-59.0]:
+			_box("Carved pilaster",Vector3(sx*34.05,9,z),Vector3(0.55,14.8,0.95),"ivory")
+			_box("Pilaster foot",Vector3(sx*34.05,2,z),Vector3(1.1,0.8,1.6),"gold")
+			_box("Pilaster capital",Vector3(sx*34.05,16.4,z),Vector3(1.35,0.75,1.7),"gold")
+			_box("Blue stained glass",Vector3(sx*34,9.6,z+2.7),Vector3(0.12,5.5,2),"glass")
+			for zz in [-1.15,1.15]:
+				_box("Window jamb",Vector3(sx*33.65,9.7,z+2.7+zz),Vector3(0.5,6.5,0.24),"ivory")
+			_box("Deep window sill",Vector3(sx*33.45,6.35,z+2.7),Vector3(1,0.38,2.8),"gold")
+			_box("Window crown",Vector3(sx*33.6,13,z+2.7),Vector3(0.65,0.5,2.8),"ivory")
+		_box("Lower wing string course",Vector3(sx*35,4,-39),Vector3(0.5,0.42,61),"gold")
+		_box("Upper wing string course",Vector3(sx*35,15.4,-39),Vector3(0.55,0.42,61),"gold")
+		_box("Wing roof cornice",Vector3(sx*24,20.5,-39),Vector3(23,0.55,60),"gold")
+	for side in [-1,1]:
+		for x in [13.0,20.0,28.0]:
+			_box("Front stained-glass bay",Vector3(float(side)*x,10,-8.78),Vector3(2,6.5,0.14),"glass")
+			for dx in [-1.2,1.2]:
+				_box("Front window stone frame",Vector3(float(side)*x+dx,10,-8.65),Vector3(0.22,7.2,0.3),"ivory")
+			_box("Front window crown",Vector3(float(side)*x,13.8,-8.65),Vector3(3,0.65,0.45),"gold")
+	for x in [-28.0,-14.0,0.0,14.0,28.0]:
+		_box("Rear carved panel",Vector3(x,9.2,-70.95),Vector3(8.5,10.5,0.25),"ivory")
+		_box("Rear blue inset",Vector3(x,9.2,-71.12),Vector3(5.6,7.4,0.16),"blue")
+	for y in [2.4,15.4,17.9]:
+		_box("Front facade belt course",Vector3(0,y,-8.95),Vector3(70,0.34,0.45),"gold")
+
+func _dome(center: Vector3, radius: float, height: float) -> void:
+	_cylinder("Dome drum",Vector3(center.x,center.y,center.z),radius,1.2,"blue")
+	_cylinder("Dome base ring",Vector3(center.x,center.y-0.55,center.z),radius+0.35,0.22,"gold")
+	var mesh := SphereMesh.new()
+	mesh.radius = radius
+	mesh.height = radius*2
+	mesh.radial_segments = 24
+	mesh.rings = 12
+	var mi := MeshInstance3D.new()
+	mi.name = "Royal curved dome"
+	mi.mesh = mesh
+	mi.material_override = mats["roof"]
+	mi.position = Vector3(center.x,center.y+0.35,center.z)
+	mi.scale = Vector3(1,height/radius,1)
+	add_child(mi)
+	_cylinder("Dome crown band",Vector3(center.x,center.y+height*0.88,center.z),radius*0.24,0.35,"gold")
+	_cylinder("Dome finial",Vector3(center.x,center.y+height+0.7,center.z),0.16,1.3,"gold")
+	_orb("Dome gold orb",Vector3(center.x,center.y+height+1.45,center.z),0.32,"bright_gold")
+
+func _tower(base: Vector3, shaft_h: float, radius: float) -> void:
+	_cylinder("Tower foot",Vector3(base.x,1.2,base.z),radius+0.8,2.4,"navy",true)
+	_cylinder("Tower base moulding",Vector3(base.x,2.65,base.z),radius+0.35,0.5,"gold")
+	_cylinder("Tower shaft",Vector3(base.x,shaft_h*0.5+2.8,base.z),radius,shaft_h,"ivory",true)
+	_cylinder("Tower balcony",Vector3(base.x,shaft_h+3,base.z),radius+1,0.65,"blue")
+	_cylinder("Tower balcony edge",Vector3(base.x,shaft_h+3.38,base.z),radius+1.12,0.18,"gold")
+	_cylinder("Tower upper drum",Vector3(base.x,shaft_h+5.7,base.z),radius*0.72,4.4,"stone",false,20)
+	for i in range(8):
+		var a := TAU*float(i)/8.0
+		var q := Vector3(base.x+cos(a)*(radius+0.08),shaft_h*0.55+2.8,base.z+sin(a)*(radius+0.08))
+		_box("Tower shaft rib",q,Vector3(0.42,shaft_h*0.84,0.42),"marble")
+	_cylinder("Tower crown collar",Vector3(base.x,shaft_h+8.05,base.z),radius*0.85,0.42,"gold")
+	_dome(Vector3(base.x,shaft_h+8.4,base.z),radius*0.88,3.8)
+	_cylinder("Tower finial stem",Vector3(base.x,shaft_h+12.3,base.z),0.22,1.2,"gold")
+	_orb("Tower finial",Vector3(base.x,shaft_h+13.1,base.z),0.42,"bright_gold")
+
+func _towers() -> void:
 	for p in [Vector3(-31,0,-12),Vector3(31,0,-12),Vector3(-31,0,-67),Vector3(31,0,-67)]:
-		_build_tower(p,22.0,4.0)
-	_build_tower(Vector3(0,0,-39),29.0,4.8)
-	# Seven broad steps; upper steps meet the landing at the open entrance.
-	for i in range(7):
-		var h := 0.27*float(i+1)
-		var z := 2.0-float(i)*1.35
-		_piece(self,"Grand marble stair",Vector3(0,h*0.5,z),Vector3(22,h,2.8),"marble",true)
-	_piece(self,"Stair landing",Vector3(0,1.85,-7.0),Vector3(22,0.35,5.5),"marble",true)
-	# Massive double doors are placed open against the side piers so the route remains usable.
-	_piece(self,"Left open door",Vector3(-6.75,5.2,-8.45),Vector3(0.45,7.5,0.9),"wood",true)
-	_piece(self,"Right open door",Vector3(6.75,5.2,-8.45),Vector3(0.45,7.5,0.9),"wood",true)
-	for side in [-1,1]:
-		_round_piece(self,"Grand entrance column",Vector3(float(side)*10.2,7.0,-7.4),0.9,14.0,"ivory",true)
-		_round_piece(self,"Column gold capital",Vector3(float(side)*10.2,14.1,-7.4),1.15,0.6,"gold")
-	_piece(self,"Entrance arch lintel",Vector3(0,15.3,-7.4),Vector3(22,0.8,2.1),"gold")
+		_tower(p,23,4.2)
+	_dome(Vector3(0,25,-39),8,5)
+	_dome(Vector3(-17,20.8,-39),4.4,3)
+	_dome(Vector3(17,20.8,-39),4.4,3)
 
-func _build_tower(base: Vector3, height: float, radius: float) -> void:
-	_round_piece(self,"Tower foot",Vector3(base.x,1.0,base.z),radius+0.5,2.0,"blue",24,true)
-	_round_piece(self,"Tower shaft",Vector3(base.x,height*0.5+1.0,base.z),radius,height,"ivory",24,true)
-	_round_piece(self,"Tower crown",Vector3(base.x,height+1.2,base.z),radius+0.5,1.0,"gold")
-	_round_piece(self,"Tower drum",Vector3(base.x,height+3.5,base.z),radius*0.82,3.8,"blue")
-	var cone := CylinderMesh.new()
-	cone.top_radius = 0.0
-	cone.bottom_radius = radius*1.2
-	cone.height = 7.0
-	cone.radial_segments = 24
-	var cap := MeshInstance3D.new()
-	cap.mesh = cone
-	cap.material_override = materials["roof"]
-	cap.position = Vector3(base.x,height+8.9,base.z)
-	add_child(cap)
-
-func _build_rooms() -> void:
-	# Connected interior plan: entrance hall, audience gallery, throne hall, west library and east council room.
-	_piece(self,"Entrance hall rear partition left",Vector3(-22,8,-25),Vector3(26,13,1.3),"ivory",true)
-	_piece(self,"Entrance hall rear partition right",Vector3(22,8,-25),Vector3(26,13,1.3),"ivory",true)
-	_piece(self,"Audience hall rear partition left",Vector3(-22,8,-45),Vector3(26,13,1.3),"ivory",true)
-	_piece(self,"Audience hall rear partition right",Vector3(22,8,-45),Vector3(26,13,1.3),"ivory",true)
-	_piece(self,"West wing divider",Vector3(-23,7,-57),Vector3(1.2,11,12),"ivory",true)
-	_piece(self,"East wing divider",Vector3(23,7,-57),Vector3(1.2,11,12),"ivory",true)
-	# Royal blue and gold floor medallions guide the player through the halls.
-	for z in [-17.0,-34.0,-52.0]:
-		_round_piece(self,"Hall floor medallion",Vector3(0,1.89,z),2.2,0.08,"gold")
-	# Long colonnades and upper gallery rhythm.
+func _entrance() -> void:
+	# Continuous broad steps rise from the forecourt to the interior floor.
+	for i in range(8):
+		var y := 0.22+float(i)*0.22
+		var z := 4.5-float(i)*1.55
+		_box("Monumental marble stair",Vector3(0,y,z),Vector3(23,0.44,1.8),"marble",true)
+		_box("Gold stair nosing",Vector3(0,y+0.22,z-0.78),Vector3(23,0.10,0.16),"gold")
+	_box("Entrance landing",Vector3(0,1.88,-7.2),Vector3(24,0.35,4),"ivory",true)
+	# The doors are open and recessed against the sides; the central route remains clear.
+	_box("Left open royal door",Vector3(-7.3,5.5,-8.55),Vector3(0.48,7.4,1.1),"wood",true)
+	_box("Right open royal door",Vector3(7.3,5.5,-8.55),Vector3(0.48,7.4,1.1),"wood",true)
 	for side in [-1,1]:
-		for z in [-16.0,-29.0,-42.0,-55.0]:
-			_round_piece(self,"Interior pillar",Vector3(float(side)*16,8.0,z),0.62,12.5,"ivory",20,true)
-			_round_piece(self,"Pillar capital",Vector3(float(side)*16,14.4,z),0.82,0.45,"gold")
-	# Throne platform and high-backed throne, focal point at the rear of the main hall.
-	_piece(self,"Throne dais lower",Vector3(0,2.35,-62),Vector3(17,0.8,10),"blue",true)
-	_piece(self,"Throne dais upper",Vector3(0,3.0,-63),Vector3(13,0.5,7),"gold",true)
-	_piece(self,"Throne seat",Vector3(0,4.0,-65),Vector3(4.2,1.0,2.5),"wood",true)
-	_piece(self,"Throne back",Vector3(0,6.6,-66),Vector3(4.2,5.0,0.8),"blue",true)
-	_piece(self,"Throne crown",Vector3(0,9.5,-66),Vector3(2.4,1.0,0.8),"gold")
-	# Library shelves and council tables; furniture has physical collision.
+		var x := float(side)*10
+		_cylinder("Grand entrance column",Vector3(x,8.4,-8),1,13,"ivory",true)
+		_cylinder("Column gold base",Vector3(x,2,-8),1.45,0.8,"gold")
+		_cylinder("Column gold capital",Vector3(x,15,-8),1.45,0.8,"gold")
+		_box("Column abacus",Vector3(x,15.55,-8),Vector3(3.2,0.55,3.2),"ivory")
+	_box("Ceremonial entrance arch",Vector3(0,16,-8),Vector3(22,1.1,2.2),"gold")
+	_box("Royal crest plaque",Vector3(0,18,-8),Vector3(5.5,3,0.7),"blue")
+	_orb("Crest jewel",Vector3(0,18,-8.48),0.78,"bright_gold",Vector3(1,1.35,0.45))
 	for side in [-1,1]:
-		var x := float(side)*28.0
-		_piece(self,"Library bookcase",Vector3(x,5.5,-55),Vector3(0.8,9.0,7.0),"wood",true)
-		_piece(self,"Council table",Vector3(x,2.7,-36),Vector3(6.5,1.2,3.0),"wood",true)
-	# Interior side rooms receive ceiling-level warm point lights.
-	for x in [-27.0,27.0]:
-		for z in [-20.0,-38.0,-57.0]:
-			var light := OmniLight3D.new()
-			light.position = Vector3(x,11,z)
-			light.light_color = Color(1.0,0.78,0.52)
-			light.light_energy = 1.15
-			light.omni_range = 19.0
-			add_child(light)
+		for i in range(8):
+			_cylinder("Stair baluster",Vector3(float(side)*12,1.2+float(i)*0.22,4.5-float(i)*1.55),0.18,1.4,"ivory",true,12)
+		_box("Stair handrail",Vector3(float(side)*12,2.35,-1),Vector3(0.35,0.35,14),"gold")
 
-func _build_lighting() -> void:
+func _interiors() -> void:
+	# Main gallery connects the entrance, audience hall and throne room.
+	for z in [-26.0,-45.0]:
+		_box("West gallery partition",Vector3(-22,8.2,z),Vector3(25,12.8,1.2),"stone",true)
+		_box("East gallery partition",Vector3(22,8.2,z),Vector3(25,12.8,1.2),"stone",true)
+	for z in [-35.0,-56.0]:
+		_box("West room divider",Vector3(-24,7.5,z),Vector3(1,11.5,18),"stone",true)
+		_box("East room divider",Vector3(24,7.5,z),Vector3(1,11.5,18),"stone",true)
+	for z in [-17.0,-35.0,-54.0]:
+		_cylinder("Gallery floor medallion",Vector3(0,1.96,z),3,0.08,"gold",false,32)
+		_cylinder("Medallion blue centre",Vector3(0,2.02,z),1.65,0.08,"blue",false,32)
+	for side in [-1,1]:
+		_box("Gallery floor border",Vector3(float(side)*13,1.96,-39),Vector3(0.28,0.08,58),"gold")
+		for z in [-17.0,-29.0,-42.0,-55.0]:
+			_cylinder("Hall pillar base",Vector3(float(side)*16,2.25,z),1,0.7,"gold")
+			_cylinder("Grand hall pillar",Vector3(float(side)*16,8.1,z),0.62,11.2,"ivory",true)
+			_cylinder("Pillar capital",Vector3(float(side)*16,14,z),0.95,0.7,"gold")
+	# West wing library and private chamber.
+	_box("Library carpet",Vector3(-27.5,1.98,-56),Vector3(11,0.08,18),"red")
+	for z in [-62.0,-52.0]:
+		_box("Library bookcase",Vector3(-31,5.3,z),Vector3(0.75,7,5.8),"wood",true)
+		for y in [2.7,4.2,5.7,7.2]:
+			_box("Library shelf",Vector3(-30.5,y,z),Vector3(0.5,0.18,5.8),"gold")
+			for j in range(7):
+				_box("Bound book",Vector3(-30.15,y+0.48,z-2.4+float(j)*0.78),Vector3(0.28,0.75,0.52),"red" if j%2==0 else "blue")
+	_box("Royal bed",Vector3(-27.5,2.8,-23),Vector3(5.2,1.2,7),"wood",true)
+	_box("Royal bed canopy",Vector3(-27.5,6.5,-23),Vector3(6,0.3,7.8),"red")
+	# East wing council and dining rooms.
+	_box("Council table",Vector3(27.5,2.8,-35),Vector3(6.8,1,11),"wood",true)
+	for z in [-39.0,-35.0,-31.0]:
+		for x in [24.5,30.5]:
+			_box("Council chair",Vector3(x,2.2,z),Vector3(1.5,1,1.5),"blue",true)
+	_box("Royal dining table",Vector3(27.5,2.7,-57),Vector3(6,1.1,12),"wood",true)
+	for z in [-62.0,-57.0,-52.0]:
+		_box("Dining chair",Vector3(23.5,2.3,z),Vector3(1.3,1,1.3),"red",true)
+		_box("Dining chair",Vector3(31.5,2.3,z),Vector3(1.3,1,1.3),"red",true)
+	# Throne room: broad dais, layered gilded throne and deep red upholstery.
+	_box("Throne dais",Vector3(0,2.35,-63),Vector3(19,0.9,11),"blue",true)
+	_box("Throne dais gold step",Vector3(0,3,-63),Vector3(15,0.45,8),"gold",true)
+	_box("Throne cushion",Vector3(0,4,-65.2),Vector3(4.2,0.8,3),"red",true)
+	_box("Throne carved frame",Vector3(0,6.4,-66.3),Vector3(4.5,4.8,0.65),"gold")
+	_box("Throne back upholstery",Vector3(0,6.35,-65.9),Vector3(3.5,3.9,0.3),"blue")
+	for side in [-1,1]:
+		_box("Throne armrest",Vector3(float(side)*2.15,4.7,-65.1),Vector3(0.55,1.8,2.8),"gold",true)
+		_orb("Throne finial",Vector3(float(side)*2.15,5.8,-65.1),0.38,"bright_gold")
+	_box("Throne canopy",Vector3(0,9.3,-66),Vector3(7.5,0.55,4.2),"red")
+	# Warm lanterns; limited light count for low-memory Android hardware.
+	for p in [Vector3(0,12.5,-17),Vector3(0,12.5,-35),Vector3(0,12.5,-54),Vector3(-27,10,-56),Vector3(27,10,-35),Vector3(27,10,-57)]:
+		_cylinder("Hanging brass lantern",p,0.5,1.2,"gold")
+		var light := OmniLight3D.new()
+		light.position = p+Vector3(0,-1,0)
+		light.light_color = Color(1,0.72,0.42)
+		light.light_energy = 0.55
+		light.omni_range = 9
+		add_child(light)
+
+func _lighting() -> void:
 	var key := DirectionalLight3D.new()
 	key.rotation_degrees = Vector3(-48,-28,0)
-	key.light_energy = 1.15
+	key.light_color = Color(1,0.91,0.78)
+	key.light_energy = 0.72
 	key.shadow_enabled = true
-	key.directional_shadow_max_distance = 90.0
+	key.directional_shadow_max_distance = 75
 	add_child(key)
