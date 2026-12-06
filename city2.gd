@@ -117,6 +117,7 @@ func _arch_fill_mesh(w: float, h: float) -> ArrayMesh:
 		st.add_vertex(Vector3(pts[0].x, pts[0].y, 0))
 		st.add_vertex(Vector3(pts[i].x, pts[i].y, 0))
 		st.add_vertex(Vector3(pts[i + 1].x, pts[i + 1].y, 0))
+	st.generate_normals()
 	return st.commit()
 
 func _arch_ring_mesh(w: float, h: float, border: float) -> ArrayMesh:
@@ -133,6 +134,7 @@ func _arch_ring_mesh(w: float, h: float, border: float) -> ArrayMesh:
 		for p in [a, b, c, a, c, d]:
 			st.set_normal(Vector3(0, 0, 1))
 			st.add_vertex(Vector3(p.x, p.y, 0))
+	st.generate_normals()
 	return st.commit()
 
 func _arch_window(label: String, x: float, y: float, z: float, w: float, h: float, face: String) -> void:
@@ -191,6 +193,7 @@ func _gable_roof(label: String, center: Vector3, width: float, depth: float, ris
 	for face in faces:
 		for idx in face:
 			st.add_vertex(p[idx])
+	st.generate_normals()
 	var mesh := st.commit()
 	_mesh_instance(label, mesh, center, mat)
 
@@ -215,6 +218,7 @@ func _dome_mesh(radius: float, height: float) -> ArrayMesh:
 			var v11 := Vector3(cos(a1) * r1, y1, sin(a1) * r1)
 			for v in [v00, v10, v11, v00, v11, v01]:
 				st.add_vertex(v)
+	st.generate_normals()
 	return st.commit()
 
 func _build_forecourt() -> void:
