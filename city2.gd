@@ -476,10 +476,20 @@ func _build_mezzanine() -> void:
 		_box("Upper gallery stone floor", Vector3(sx * 27.0, 10.35, -39), Vector3(18.5, 0.45, 58), "marble", true)
 		_box("Upper gallery outer parapet", Vector3(sx * 36.0, 11.35, -39), Vector3(0.55, 1.55, 58), "light_stone", true)
 		_box("Upper gallery inner rail base", Vector3(sx * 17.9, 11.0, -39), Vector3(0.35, 0.75, 58), "gold", true)
+		var ramp_body := StaticBody3D.new()
+		ramp_body.name = "Upper gallery continuous stair ramp"
+		ramp_body.position = Vector3(sx * 17.2, 6.4, -21.5)
+		ramp_body.rotation.x = 0.464
+		var ramp_shape := BoxShape3D.new()
+		ramp_shape.size = Vector3(3.0, 0.42, 17.2)
+		var ramp_collision := CollisionShape3D.new()
+		ramp_collision.shape = ramp_shape
+		ramp_body.add_child(ramp_collision)
+		add_child(ramp_body)
 		for i in range(18):
 			var z := -14.0 - float(i) * 0.88
 			var y := 2.35 + float(i) * 0.45
-			_box("Upper gallery stair", Vector3(sx * 17.2, y, z), Vector3(3.0, 0.5, 1.02), "marble", true)
+			_box("Upper gallery stair tread", Vector3(sx * 17.2, y, z), Vector3(3.0, 0.5, 1.02), "marble")
 			_box("Upper stair gold nosing", Vector3(sx * 17.2, y + 0.26, z - 0.45), Vector3(3.0, 0.10, 0.12), "gold")
 		_box("Upper stair handrail", Vector3(sx * 15.45, 6.4, -21.5), Vector3(0.25, 0.25, 17.5), "gold")
 		_box("Upper gallery cross balcony", Vector3(sx * 27.0, 11.35, -16.5), Vector3(18.5, 1.4, 0.45), "light_stone", true)
