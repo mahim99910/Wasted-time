@@ -20,6 +20,12 @@ const C := {
 	"paving_light": Color(0.43, 0.40, 0.35)
 }
 var materials: Dictionary = {}
+var gate_left_hinge: StaticBody3D
+var gate_right_hinge: StaticBody3D
+var gate_action_button: Button
+var gate_open := false
+var gate_animating := false
+var gate_player_near := false
 
 func _ready() -> void:
 	_make_materials()
@@ -495,43 +501,110 @@ func _build_mezzanine() -> void:
 
 
 func _build_gate_model() -> void:
-	# Imported OBJ gate, scaled from the model's centimetre-sized coordinates
-	# to a 12.56m wide x 13.61m tall closed palace entrance.
+	# Keep the uploaded model's frame and decorative glass. Hide its static
+	# Door2 surface so the two hinged leaves below can animate separately.
 	var gate_resource := load("res://Door and Frame 3.obj")
 	if gate_resource == null:
 		push_error("Palace gate OBJ could not be loaded.")
 		return
+
 	if gate_resource is PackedScene:
 		var gate_instance := (gate_resource as PackedScene).instantiate()
-		gate_instance.name = "ClosedPalaceGateModel"
+		gate_instance.name = "PalaceGateFrameModel"
 		gate_instance.position = Vector3(0.0, 2.16, -7.05)
 		gate_instance.scale = Vector3(0.035, 0.035, 0.035)
 		add_child(gate_instance)
+		_hide_named_door_meshes(gate_instance)
 	elif gate_resource is Mesh:
 		var gate_mesh := MeshInstance3D.new()
-		gate_mesh.name = "ClosedPalaceGateModel"
+		gate_mesh.name = "PalaceGateFrameModel"
 		gate_mesh.mesh = gate_resource
 		gate_mesh.position = Vector3(0.0, 2.16, -7.05)
 		gate_mesh.scale = Vector3(0.035, 0.035, 0.035)
 		add_child(gate_mesh)
+		# OBJ groups are imported as surfaces; Door2 is the third group.
+		if gate_resource.get_surface_count() > 2:
+			var invisible := StandardMaterial3D.new()
+			invisible.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			invisible.albedo_color = Color(1.0, 1.0, 1.0, 0.0)
+			invisible.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+			gate_mesh.set_surface_override_material(2, invisible)
 	else:
 		push_error("Palace gate OBJ imported as an unsupported resource type: " + str(gate_resource.get_class()))
 
+	_create_hinged_gate_leaf(true)
+	_create_hinged_gate_leaf(false)
+	_build_gate_interaction()
+
+
+func _hide_named_door_meshes(node: Node) -> void:
+	for child in node.get_children():
+		if child is MeshInstance3D and (child.name.to_lower().contains("door2") or child.name.to_lower().contains("door_leaf")):
+			(child as MeshInstance3D).visible = false
+		_hide_named_door_meshes(child)
+
+
+func _create_hinged_gate_leaf(is_left: bool) -> void:
+	# Two 6.1m leaves cover the 12.2m entrance and rotate on their own hinges.
+	var hinge := StaticBody3D.new()
+	hinge.name = "LeftSwingingGate" if is_left else "RightSwingingGate"
+	hinge.collision_layer = 1
+	hinge.collision_mask = 1
+	hinge.position = Vector3(-6.1 if is_left else 6.1, 8.8, -7.05)
+
+	var leaf_width := 6.1
+	var leaf_height := 13.5
+	var leaf_x := leaf_width * 0.5 if is_left else -leaf_width * 0.5
+
+	var panel := MeshInstance3D.new()
+	panel.name = "GateDoorVisual"
+	var panel_mesh := BoxMesh.new()
+	panel_mesh.size = Vector3(leaf_width, leaf_height, 0.48)
+	panel.mesh = panel_mesh
+	panel.material_override = materials["wood"]
+	panel.position.x = leaf_x
+	hinge.add_child(panel)
+
+	# Decorative metal cross-bands and a central vertical brace.
+	for y in [-5.2, -1.8, 1.8, 5.2]:
+		var band := MeshInstance3D.new()
+		var band_mesh := BoxMesh.new()
+		band_mesh.size = Vector3(leaf_width, 0.22, 0.12)
+		band.mesh = band_mesh
+		band.material_override = materials["gold"]
+		band.position = Vector3(leaf_x, y, -0.29)
+		hinge.add_child(band)
+
+	var brace := MeshInstance3D.new()
+	var brace_mesh := BoxMesh.new()
+	brace_mesh.size = Vector3(0.24, leaf_height, 0.14)
+	brace.mesh = brace_mesh
+	brace.material_override = materials["gold_light"]
+	brace.position = Vector3(leaf_x, 0.0, -0.30)
+	hinge.add_child(brace)
+
+	var collision := CollisionShape3D.new()
+	collision.name = "MovingDoorCollision"
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(leaf_width, leaf_height, 0.8)
+	collision.shape = shape
+	collision.position = Vector3(leaf_x, 0.0, 0.0)
+	hinge.add_child(collision)
+	add_child(hinge)
+
+	if is_left:
+		gate_left_hinge = hinge
+	else:
+		gate_right_hinge = hinge
+
 
 func _build_gate_collision() -> void:
-	# The closed gate blocks the full central entrance; frame and lintel remain solid.
-	var gate := StaticBody3D.new()
-	gate.name = "PalaceGateCollision"
-	gate.collision_layer = 1
-	gate.collision_mask = 1
-
-	var door_shape := BoxShape3D.new()
-	door_shape.size = Vector3(12.4, 13.5, 1.5)
-	var door_collision := CollisionShape3D.new()
-	door_collision.name = "ClosedDoorCollision"
-	door_collision.shape = door_shape
-	door_collision.position = Vector3(0.0, 8.8, -7.05)
-	gate.add_child(door_collision)
+	# Side jambs and lintel stay solid. The two swinging bodies carry the
+	# door collision and rotate clear of the doorway when opened.
+	var frame := StaticBody3D.new()
+	frame.name = "PalaceGateFrameCollision"
+	frame.collision_layer = 1
+	frame.collision_mask = 1
 
 	var left_jamb := BoxShape3D.new()
 	left_jamb.size = Vector3(1.0, 13.8, 1.8)
@@ -539,7 +612,7 @@ func _build_gate_collision() -> void:
 	left_shape.name = "LeftGateJambCollision"
 	left_shape.shape = left_jamb
 	left_shape.position = Vector3(-7.35, 8.9, -7.05)
-	gate.add_child(left_shape)
+	frame.add_child(left_shape)
 
 	var right_jamb := BoxShape3D.new()
 	right_jamb.size = Vector3(1.0, 13.8, 1.8)
@@ -547,7 +620,7 @@ func _build_gate_collision() -> void:
 	right_shape.name = "RightGateJambCollision"
 	right_shape.shape = right_jamb
 	right_shape.position = Vector3(7.35, 8.9, -7.05)
-	gate.add_child(right_shape)
+	frame.add_child(right_shape)
 
 	var lintel := BoxShape3D.new()
 	lintel.size = Vector3(13.7, 1.0, 1.8)
@@ -555,9 +628,96 @@ func _build_gate_collision() -> void:
 	lintel_shape.name = "GateLintelCollision"
 	lintel_shape.shape = lintel
 	lintel_shape.position = Vector3(0.0, 16.3, -7.05)
-	gate.add_child(lintel_shape)
+	frame.add_child(lintel_shape)
+	add_child(frame)
 
-	add_child(gate)
+
+func _build_gate_interaction() -> void:
+	var area := Area3D.new()
+	area.name = "PalaceGateInteractionArea"
+	area.position = Vector3(0.0, 2.0, -13.0)
+	area.collision_layer = 0
+	area.collision_mask = 1
+	var proximity := CollisionShape3D.new()
+	var proximity_shape := SphereShape3D.new()
+	proximity_shape.radius = 5.5
+	proximity.shape = proximity_shape
+	area.add_child(proximity)
+	area.body_entered.connect(_on_gate_player_entered)
+	area.body_exited.connect(_on_gate_player_exited)
+	add_child(area)
+
+	var layer := CanvasLayer.new()
+	layer.name = "GateInteractionUI"
+	layer.layer = 5
+	add_child(layer)
+	var button := Button.new()
+	button.name = "GateActionButton"
+	button.text = "OPEN GATE"
+	button.custom_minimum_size = Vector2(190, 54)
+	button.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	button.position = Vector2(-95, -112)
+	button.visible = false
+	button.focus_mode = Control.FOCUS_NONE
+	button.add_theme_font_size_override("font_size", 19)
+	button.add_theme_color_override("font_color", Color(0.12, 0.08, 0.04))
+	button.add_theme_stylebox_override("normal", _gate_button_style(Color(0.82, 0.66, 0.34)))
+	button.add_theme_stylebox_override("hover", _gate_button_style(Color(0.94, 0.78, 0.45)))
+	button.add_theme_stylebox_override("pressed", _gate_button_style(Color(0.62, 0.46, 0.22)))
+	button.pressed.connect(_toggle_gate)
+	layer.add_child(button)
+	gate_action_button = button
+
+
+func _gate_button_style(color: Color) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = color
+	style.border_color = Color(0.20, 0.14, 0.07)
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(7)
+	style.content_margin_left = 18.0
+	style.content_margin_right = 18.0
+	style.content_margin_top = 10.0
+	style.content_margin_bottom = 10.0
+	return style
+
+
+func _on_gate_player_entered(body: Node3D) -> void:
+	if body is CharacterBody3D and body.name == "Player":
+		gate_player_near = true
+		if is_instance_valid(gate_action_button):
+			gate_action_button.visible = true
+
+
+func _on_gate_player_exited(body: Node3D) -> void:
+	if body is CharacterBody3D and body.name == "Player":
+		gate_player_near = false
+		if is_instance_valid(gate_action_button):
+			gate_action_button.visible = false
+
+
+func _toggle_gate() -> void:
+	if gate_animating or not gate_player_near:
+		return
+	gate_animating = true
+	gate_open = not gate_open
+	gate_action_button.disabled = true
+	gate_action_button.text = "CLOSING..." if not gate_open else "OPENING..."
+
+	var target_left := deg_to_rad(-82.0) if gate_open else 0.0
+	var target_right := deg_to_rad(82.0) if gate_open else 0.0
+	var tween := create_tween()
+	tween.set_parallel(true)
+	tween.tween_property(gate_left_hinge, "rotation:y", target_left, 1.25).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tween.tween_property(gate_right_hinge, "rotation:y", target_right, 1.25).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tween.finished.connect(_on_gate_animation_finished)
+
+
+func _on_gate_animation_finished() -> void:
+	gate_animating = false
+	if is_instance_valid(gate_action_button):
+		gate_action_button.disabled = false
+		gate_action_button.text = "CLOSE GATE" if gate_open else "OPEN GATE"
 
 
 func _build_front_wall_infill() -> void:
