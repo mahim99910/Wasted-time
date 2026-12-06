@@ -356,8 +356,8 @@ func _select_city2() -> void:
 	player.hud.visible = true
 	city_menu_button.visible = true
 	return_to_city_after_selection = false
-	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 90.0
+	# City 2 disables real-time shadows to keep palace rendering smooth on low-end Android.
+	sun.shadow_enabled = false
 
 func _recover_player(target_player: CharacterBody3D) -> void:
 	if not is_instance_valid(target_player):
