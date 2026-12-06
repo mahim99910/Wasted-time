@@ -44,6 +44,8 @@ func _make_materials() -> void:
 			m.roughness = 0.48
 		if key == "glass" or key == "glass_light":
 			m.roughness = 0.32
+		if key == "slate" or key == "slate_blue" or key == "glass":
+			m.cull_mode = BaseMaterial3D.CULL_DISABLED
 		materials[key] = m
 
 func _box(label: String, pos: Vector3, size: Vector3, mat: String, solid := false) -> void:
@@ -225,12 +227,19 @@ func _build_forecourt() -> void:
 	_box("Stone foundation", Vector3(0, -0.65, 8), Vector3(142, 1.3, 120), "paving", true)
 	_box("Processional court", Vector3(0, 0.03, 24), Vector3(92, 0.12, 78), "paving_light")
 	# Warm grey stone paving with darker joints, not a flat blue runway.
+	var dark_transforms: Array[Transform3D] = []
+	var light_transforms: Array[Transform3D] = []
 	for x in range(-11, 12):
 		for z in range(0, 13):
 			var px := float(x) * 4.0
-			var pz := 0.0 + float(z) * 5.8
-			var tone := "paving_light" if (x + z) % 3 == 0 else "paving"
-			_box("Cut limestone paving", Vector3(px, 0.14, pz), Vector3(3.88, 0.12, 5.62), tone)
+			var pz := float(z) * 5.8
+			var xf := Transform3D(Basis.IDENTITY, Vector3(px, 0.14, pz))
+			if (x + z) % 3 == 0:
+				light_transforms.append(xf)
+			else:
+				dark_transforms.append(xf)
+	_add_paving_batch("paving", dark_transforms)
+	_add_paving_batch("paving_light", light_transforms)
 	_box("Dark processional inlay", Vector3(0, 0.22, 24), Vector3(10.5, 0.08, 74), "slate_blue")
 	for side in [-1, 1]:
 		_box("Processional gold edge", Vector3(float(side) * 5.45, 0.28, 24), Vector3(0.12, 0.04, 74), "gold")
@@ -255,6 +264,21 @@ func _build_forecourt() -> void:
 		tip_node.position = Vector3(xx, 8.25, 11)
 		tip_node.material_override = materials["slate"]
 		add_child(tip_node)
+
+func _add_paving_batch(mat: String, transforms: Array[Transform3D]) -> void:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	var tile := BoxMesh.new()
+	tile.size = Vector3(3.88, 0.12, 5.62)
+	mm.mesh = tile
+	mm.instance_count = transforms.size()
+	for i in range(transforms.size()):
+		mm.set_instance_transform(i, transforms[i])
+	var inst := MultiMeshInstance3D.new()
+	inst.name = "Batched limestone paving"
+	inst.multimesh = mm
+	inst.material_override = materials[mat]
+	add_child(inst)
 
 func _build_palace_shell() -> void:
 	# The palace has a deep central hall and two separate side wings.
