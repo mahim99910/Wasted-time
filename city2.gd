@@ -30,6 +30,7 @@ func _ready() -> void:
 	_build_towers()
 	_build_roofs()
 	_build_entrance()
+	_build_gate_collision()
 	_build_interiors()
 	_build_mezzanine()
 	# Deliberately no local directional light: main.gd owns the day/night sun.
@@ -495,3 +496,38 @@ func _build_mezzanine() -> void:
 		_box("Upper gallery cross balcony", Vector3(sx * 27.0, 11.35, -16.5), Vector3(18.5, 1.4, 0.45), "light_stone", true)
 		for z in [-24.0, -38.0, -52.0, -65.0]:
 			_box("Upper gallery carved panel", Vector3(sx * 36.45, 12.7, z), Vector3(0.18, 1.7, 5.0), "gold")
+
+
+func _build_gate_collision() -> void:
+	# Solid collision on the gate frame and the two folded-open gate leaves.
+	# The central 12m passage remains clear so the player can enter the palace.
+	var gate := StaticBody3D.new()
+	gate.name = "PalaceGateCollision"
+	gate.collision_layer = 1
+	gate.collision_mask = 1
+
+	var left_jamb := BoxShape3D.new()
+	left_jamb.size = Vector3(1.0, 13.8, 1.8)
+	var left_shape := CollisionShape3D.new()
+	left_shape.name = "LeftGateJambCollision"
+	left_shape.shape = left_jamb
+	left_shape.position = Vector3(-7.35, 8.9, -7.05)
+	gate.add_child(left_shape)
+
+	var right_jamb := BoxShape3D.new()
+	right_jamb.size = Vector3(1.0, 13.8, 1.8)
+	var right_shape := CollisionShape3D.new()
+	right_shape.name = "RightGateJambCollision"
+	right_shape.shape = right_jamb
+	right_shape.position = Vector3(7.35, 8.9, -7.05)
+	gate.add_child(right_shape)
+
+	var lintel := BoxShape3D.new()
+	lintel.size = Vector3(13.7, 1.0, 1.8)
+	var lintel_shape := CollisionShape3D.new()
+	lintel_shape.name = "GateLintelCollision"
+	lintel_shape.shape = lintel
+	lintel_shape.position = Vector3(0.0, 16.3, -7.05)
+	gate.add_child(lintel_shape)
+
+	add_child(gate)
