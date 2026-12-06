@@ -12,6 +12,7 @@ func _ready() -> void:
 	_build_rooms()
 	_add_lighting()
 	_add_exit_portal()
+	_set_world_collision_layer(4)
 
 func _build_materials() -> void:
 	_floor_mat = StandardMaterial3D.new()
@@ -91,3 +92,9 @@ func _add_exit_portal() -> void:
 	shape_node.shape = box
 	area.add_child(shape_node)
 	add_child(area)
+
+func _set_world_collision_layer(layer_number: int) -> void:
+	for child in get_children():
+		if child is StaticBody3D:
+			child.collision_layer = layer_number
+			child.collision_mask = 0
