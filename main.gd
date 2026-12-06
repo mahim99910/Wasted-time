@@ -4,8 +4,6 @@ extends Node3D
 const CITY_SCRIPT: Script = preload("res://city.gd")
 const PLAYER_SCRIPT: Script = preload("res://player.gd")
 const CITY2_SCENE: PackedScene = preload("res://city2.tscn")
-const CITY3_SCENE: PackedScene = preload("res://city3.tscn")
-const PALACE_INTERIOR_SCENE: PackedScene = preload("res://palace_interior.tscn")
 # Day/night cycle, sky, sun, moon and stars. Spawns the city and the player.
 
 const DAY_LENGTH := 360.0   # real seconds for one full 24h day
@@ -31,8 +29,6 @@ var star_dome: Node3D
 var star_mat: StandardMaterial3D
 var city: Node3D
 var city2: Node3D
-var city3: Node3D
-var palace_interior: Node3D
 var city_select_layer: CanvasLayer
 var player: CharacterBody3D
 var hud: Control
@@ -271,9 +267,6 @@ func _show_city_selection() -> void:
 	var c2 := _make_menu_button("CITY 2  ·  GRAND PALACE", true)
 	c2.pressed.connect(_select_city2)
 	col.add_child(c2)
-	var c3 := _make_menu_button("CITY 3  ·  ROYAL AVENUE", true)
-	c3.pressed.connect(_select_city3)
-	col.add_child(c3)
 	var back := _make_menu_button("BACK", false)
 	back.pressed.connect(_back_to_title)
 	col.add_child(back)
@@ -285,12 +278,6 @@ func _back_to_title() -> void:
 
 func _select_city1() -> void:
 	player.collision_mask = 1
-	if is_instance_valid(city3):
-		city3.visible = false
-		city3.process_mode = Node.PROCESS_MODE_DISABLED
-	if is_instance_valid(palace_interior):
-		palace_interior.visible = false
-		palace_interior.process_mode = Node.PROCESS_MODE_DISABLED
 	if is_instance_valid(city_select_layer):
 		city_select_layer.queue_free()
 	if is_instance_valid(city2):
@@ -332,84 +319,10 @@ func _select_city2() -> void:
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 90.0
 
-
-func _select_city3() -> void:
-	player.collision_mask = 2
-	if is_instance_valid(city_select_layer):
-		city_select_layer.queue_free()
-	city.visible = false
-	city.process_mode = Node.PROCESS_MODE_DISABLED
-	if is_instance_valid(city2):
-		city2.visible = false
-		city2.process_mode = Node.PROCESS_MODE_DISABLED
-	if not is_instance_valid(city3):
-		city3 = CITY3_SCENE.instantiate() as Node3D
-		city3.name = "City3World"
-		city3.position = Vector3(250.0, 0.0, 0.0)
-		add_child(city3)
-	else:
-		city3.visible = true
-		city3.process_mode = Node.PROCESS_MODE_INHERIT
-	if not is_instance_valid(palace_interior):
-		palace_interior = PALACE_INTERIOR_SCENE.instantiate() as Node3D
-		palace_interior.name = "City3PalaceInterior"
-		palace_interior.position = Vector3(250.0, 0.0, 0.0)
-		add_child(palace_interior)
-	palace_interior.visible = false
-	palace_interior.process_mode = Node.PROCESS_MODE_DISABLED
-	_place_player_at_marker(city3, "MenuSpawn")
-	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 90.0
-	_enable_player_controls()
-
-func _place_player_at_marker(marker_root: Node, marker_name: String) -> void:
-	if not is_instance_valid(player) or not is_instance_valid(marker_root):
-		return
-	var marker := marker_root.find_child(marker_name, true, false) as Marker3D
-	if marker != null:
-		player.global_transform = marker.global_transform
-		player.velocity = Vector3.ZERO
-		player.yaw = 0.0
-
-func _enable_player_controls() -> void:
-	player.set_process_input(true)
-	player.set_physics_process(true)
-	player.hud.visible = true
-
-func _enter_palace_interior(body: Node3D) -> void:
-	player.collision_mask = 4
-	if not is_instance_valid(palace_interior) or not is_instance_valid(city3):
-		return
-	city3.visible = false
-	city3.process_mode = Node.PROCESS_MODE_DISABLED
-	palace_interior.visible = true
-	palace_interior.process_mode = Node.PROCESS_MODE_INHERIT
-	_place_player_at_marker(palace_interior, "EntrySpawn")
-	if is_instance_valid(body):
-		body.velocity = Vector3.ZERO
-	_enable_player_controls()
-
-func _exit_palace_interior(body: Node3D) -> void:
-	player.collision_mask = 2
-	if not is_instance_valid(palace_interior) or not is_instance_valid(city3):
-		return
-	palace_interior.visible = false
-	palace_interior.process_mode = Node.PROCESS_MODE_DISABLED
-	city3.visible = true
-	city3.process_mode = Node.PROCESS_MODE_INHERIT
-	_place_player_at_marker(city3, "PalaceDoorSpawn")
-	if is_instance_valid(body):
-		body.velocity = Vector3.ZERO
-	_enable_player_controls()
-
 func _recover_player(target_player: CharacterBody3D) -> void:
 	if not is_instance_valid(target_player):
 		return
-	if is_instance_valid(palace_interior) and palace_interior.visible:
-		_place_player_at_marker(palace_interior, "EntrySpawn")
-	elif is_instance_valid(city3) and city3.visible:
-		_place_player_at_marker(city3, "MenuSpawn")
-	elif is_instance_valid(city2) and city2.visible:
+	if is_instance_valid(city2) and city2.visible:
 		target_player.global_position = Vector3(0.0, 1.0, 43.0)
 		target_player.velocity = Vector3.ZERO
 	else:
