@@ -294,12 +294,6 @@ func _select_city1() -> void:
 
 func _select_city2() -> void:
 	player.collision_mask = 1
-	if is_instance_valid(city3):
-		city3.visible = false
-		city3.process_mode = Node.PROCESS_MODE_DISABLED
-	if is_instance_valid(palace_interior):
-		palace_interior.visible = false
-		palace_interior.process_mode = Node.PROCESS_MODE_DISABLED
 	if is_instance_valid(city_select_layer):
 		city_select_layer.queue_free()
 	city.visible = false
