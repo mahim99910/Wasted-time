@@ -3,6 +3,7 @@ extends Node3D
 # Preload the procedural world so Godot parses city.gd before the game starts.
 const CITY_SCRIPT: Script = preload("res://city.gd")
 const PLAYER_SCRIPT: Script = preload("res://player.gd")
+const CITY2_SCENE: PackedScene = preload("res://city2.tscn")
 # Day/night cycle, sky, sun, moon and stars. Spawns the city and the player.
 
 const DAY_LENGTH := 360.0   # real seconds for one full 24h day
@@ -27,6 +28,8 @@ var moon: MeshInstance3D
 var star_dome: Node3D
 var star_mat: StandardMaterial3D
 var city: Node3D
+var city2: Node3D
+var city_select_layer: CanvasLayer
 var player: CharacterBody3D
 var hud: Control
 var hud_refresh := 0.0
@@ -214,14 +217,99 @@ func _make_menu_button(caption: String, primary: bool) -> Button:
 	return button
 
 func _start_game() -> void:
-	if not is_instance_valid(player):
-		return
 	if is_instance_valid(main_menu):
 		main_menu.queue_free()
 	main_menu = null
+	_show_city_selection()
+
+func _show_city_selection() -> void:
+	city_select_layer = CanvasLayer.new()
+	city_select_layer.layer = 110
+	add_child(city_select_layer)
+	var root := Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_STOP
+	city_select_layer.add_child(root)
+	var shade := ColorRect.new()
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shade.color = Color(0.008, 0.012, 0.024, 0.86)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(shade)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(center)
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(440, 0)
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.025, 0.035, 0.055, 0.99)
+	style.border_color = Color(0.72, 0.53, 0.24, 0.95)
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(10)
+	style.content_margin_left = 28
+	style.content_margin_right = 28
+	style.content_margin_top = 25
+	style.content_margin_bottom = 25
+	panel.add_theme_stylebox_override("panel", style)
+	center.add_child(panel)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 12)
+	panel.add_child(col)
+	var heading := Label.new()
+	heading.text = "CHOOSE YOUR DESTINATION"
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.add_theme_font_size_override("font_size", 23)
+	heading.add_theme_color_override("font_color", Color(0.96, 0.82, 0.55))
+	col.add_child(heading)
+	var c1 := _make_menu_button("CITY 1  ·  THE OLD CITY", true)
+	c1.pressed.connect(_select_city1)
+	col.add_child(c1)
+	var c2 := _make_menu_button("CITY 2  ·  GRAND PALACE", true)
+	c2.pressed.connect(_select_city2)
+	col.add_child(c2)
+	var back := _make_menu_button("BACK", false)
+	back.pressed.connect(_back_to_title)
+	col.add_child(back)
+
+func _back_to_title() -> void:
+	if is_instance_valid(city_select_layer):
+		city_select_layer.queue_free()
+	_build_main_menu()
+
+func _select_city1() -> void:
+	if is_instance_valid(city_select_layer):
+		city_select_layer.queue_free()
+	if is_instance_valid(city2):
+		city2.visible = false
+		city2.process_mode = Node.PROCESS_MODE_DISABLED
+	city.visible = true
+	city.process_mode = Node.PROCESS_MODE_INHERIT
+	player.position = Vector3(0, 1, 12)
+	player.velocity = Vector3.ZERO
+	player.yaw = 0.0
 	player.set_process_input(true)
 	player.set_physics_process(true)
 	player.hud.visible = true
+
+func _select_city2() -> void:
+	if is_instance_valid(city_select_layer):
+		city_select_layer.queue_free()
+	city.visible = false
+	city.process_mode = Node.PROCESS_MODE_DISABLED
+	if not is_instance_valid(city2):
+		city2 = CITY2_SCENE.instantiate() as Node3D
+		add_child(city2)
+	else:
+		city2.visible = true
+		city2.process_mode = Node.PROCESS_MODE_INHERIT
+	player.position = Vector3(0, 1.0, 43)
+	player.velocity = Vector3.ZERO
+	player.yaw = 0.0
+	player.set_process_input(true)
+	player.set_physics_process(true)
+	player.hud.visible = true
+	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 90.0
 
 func _exit_game() -> void:
 	get_tree().quit()
