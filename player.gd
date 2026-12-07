@@ -14,11 +14,6 @@ const SKIN := Color(0.78, 0.6, 0.48)
 
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var model: Node3D
-var anim: AnimationPlayer
-var current_anim := ""
-const MODEL_PATH := "res://models/adventurer.glb"
-const MODEL_HEIGHT := 1.8
-const ANIM_PREFIX := "CharacterArmature|"
 var pivot: Node3D
 var arm: SpringArm3D
 var cam: Camera3D
@@ -50,10 +45,7 @@ func _ready() -> void:
 	model = Node3D.new()
 	model.name = "Model"
 	add_child(model)
-	if ResourceLoader.exists(MODEL_PATH):
-		use_custom_model(load(MODEL_PATH))
-	else:
-		_build_placeholder()
+	_build_placeholder()
 
 	pivot = Node3D.new()
 	pivot.position.y = 1.5
@@ -176,7 +168,6 @@ func _physics_process(delta: float) -> void:
 		model.rotation.y = lerp_angle(model.rotation.y, target, TURN_SPEED * delta)
 
 	move_and_slide()
-	_update_animation(dir != Vector3.ZERO, sprint)
 
 	# Recover if the player falls through a missing or failed world collision.
 	if global_position.y < -20.0:
@@ -192,64 +183,7 @@ func _physics_process(delta: float) -> void:
 func use_custom_model(scene: PackedScene) -> void:
 	for c in model.get_children():
 		c.queue_free()
-	anim = null
-	current_anim = ""
-	var inst := scene.instantiate() as Node3D
-	model.add_child(inst)
-	# Quaternius characters face +Z; the game expects -Z.
-	inst.rotation.y = PI
-	_fit_model(inst)
-	anim = _find_animation_player(inst)
-	if anim:
-		for n in anim.get_animation_list():
-			var a := anim.get_animation(n)
-			var looping := n.contains("Idle") or n.contains("Walk") or n.contains("Run")
-			a.loop_mode = Animation.LOOP_LINEAR if looping else Animation.LOOP_NONE
-		_play("Idle")
-
-# Scale the model to MODEL_HEIGHT and put its feet at y = 0.
-func _fit_model(inst: Node3D) -> void:
-	var box := AABB()
-	var first := true
-	for mi in inst.find_children("*", "MeshInstance3D", true, false):
-		var m := mi as MeshInstance3D
-		var local_box: AABB = inst.global_transform.affine_inverse() * m.global_transform * m.get_aabb()
-		box = local_box if first else box.merge(local_box)
-		first = false
-	if first or box.size.y < 0.01 or box.size.y > 1000.0:
-		return
-	var k := MODEL_HEIGHT / box.size.y
-	inst.scale = Vector3.ONE * k
-	inst.position.y = -box.position.y * k
-
-func _find_animation_player(n: Node) -> AnimationPlayer:
-	var found := n.find_children("*", "AnimationPlayer", true, false)
-	return found[0] as AnimationPlayer if found.size() > 0 else null
-
-func _play(name: String, speed := 1.0) -> void:
-	if anim == null:
-		return
-	var full := ANIM_PREFIX + name
-	if not anim.has_animation(full):
-		full = name
-		if not anim.has_animation(full):
-			return
-	if current_anim == full:
-		anim.speed_scale = speed
-		return
-	current_anim = full
-	anim.play(full, 0.2)
-	anim.speed_scale = speed
-
-func _update_animation(moving: bool, sprinting: bool) -> void:
-	if anim == null:
-		return
-	if not is_on_floor():
-		_play("Run", 0.4)
-	elif moving:
-		_play("Run" if sprinting else "Walk")
-	else:
-		_play("Idle")
+	model.add_child(scene.instantiate())
 
 func _mesh(mesh: Mesh, color: Color, pos: Vector3, metallic := 0.0) -> void:
 	var mi := MeshInstance3D.new()
