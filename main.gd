@@ -337,7 +337,7 @@ func _select_city1() -> void:
 	city.process_mode = Node.PROCESS_MODE_INHERIT
 	player.position = Vector3(0, 1, 12)
 	player.velocity = Vector3.ZERO
-	player.yaw = PI
+	player.yaw = 0.0
 	player.set_process_input(true)
 	player.set_physics_process(true)
 	player.hud.visible = true
