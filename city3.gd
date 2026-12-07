@@ -5,6 +5,7 @@ extends Node3D
 # The instance scale turns each module into a large wall segment:
 # 10.5m long x 16.8m high x 4.28m thick.
 const WALL_SCENE: PackedScene = preload("res://Castle by Quaternius - opTOmcN3o9.glb")
+const PALACE_SCENE: PackedScene = preload("res://Palace by Poly by Google - f5wb0x6Qk3j.glb")
 
 const CITY_SIZE := 240.0
 const WALL_LINE := 105.0
@@ -16,8 +17,13 @@ const SEGMENTS_PER_SIDE := 20
 const GATE_LEFT_INDEX := 9
 const GATE_RIGHT_INDEX := 10
 
+# The palace GLB bounds are about 29m x 22.7m x 38.9m.
+# Its lowest vertex is slightly below its origin, so lift it to sit on the city ground.
+const PALACE_GROUND_OFFSET := 0.282
+
 func _ready() -> void:
 	_build_ground()
+	_build_palace()
 	_build_perimeter()
 
 func _build_ground() -> void:
@@ -41,6 +47,24 @@ func _build_ground() -> void:
 	shape.position.y = -0.25
 	body.add_child(shape)
 	add_child(body)
+
+func _build_palace() -> void:
+	var palace := PALACE_SCENE.instantiate() as Node3D
+	palace.name = "City3Palace"
+	palace.position = Vector3(0.0, PALACE_GROUND_OFFSET, 0.0)
+	_add_no_shadow(palace)
+	add_child(palace)
+
+	# Generate static triangle-mesh collision from the imported palace geometry.
+	# This keeps the visible building and its collision aligned without adding
+	# a second, oversized box that would block the entrances.
+	_add_palace_collision(palace)
+
+func _add_palace_collision(node: Node) -> void:
+	if node is MeshInstance3D and node.mesh != null:
+		node.create_trimesh_collision()
+	for child in node.get_children():
+		_add_palace_collision(child)
 
 func _build_perimeter() -> void:
 	# Front and rear walls. Two front modules are deliberately omitted to
