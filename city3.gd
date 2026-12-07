@@ -7,15 +7,15 @@ extends Node3D
 const WALL_SCENE: PackedScene = preload("res://Castle by Quaternius - opTOmcN3o9.glb")
 const PALACE_SCENE: PackedScene = preload("res://Palace by Poly by Google - f5wb0x6Qk3j.glb")
 
-const CITY_SIZE := 240.0
-const WALL_LINE := 105.0
+const CITY_SIZE := 1000.0
+const WALL_LINE := 480.0
 const SEGMENT_LENGTH := 10.5
 const WALL_HEIGHT := 16.8
 const WALL_THICKNESS := 4.28
 const WALL_SCALE := Vector3(5.0, 18.0, 2.2)
-const SEGMENTS_PER_SIDE := 20
-const GATE_LEFT_INDEX := 9
-const GATE_RIGHT_INDEX := 10
+const SEGMENTS_PER_SIDE := 92
+const GATE_LEFT_INDEX := 45
+const GATE_RIGHT_INDEX := 46
 
 # The palace GLB bounds are about 29m x 22.7m x 38.9m.
 # Its lowest vertex is slightly below its origin, so lift it to sit on the city ground.
