@@ -14,6 +14,8 @@ const SKIN := Color(0.78, 0.6, 0.48)
 
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var model: Node3D
+var animation_player: AnimationPlayer
+var active_animation: StringName = &""
 var pivot: Node3D
 var arm: SpringArm3D
 var cam: Camera3D
@@ -168,6 +170,7 @@ func _physics_process(delta: float) -> void:
 		model.rotation.y = lerp_angle(model.rotation.y, target, TURN_SPEED * delta)
 
 	move_and_slide()
+	_update_character_animation(sprint)
 
 	# Recover if the player falls through a missing or failed world collision.
 	if global_position.y < -20.0:
@@ -181,9 +184,49 @@ func _physics_process(delta: float) -> void:
 # Replace the placeholder with a real model, e.g.
 # player.use_custom_model(load("res://models/magician.glb"))
 func use_custom_model(scene: PackedScene) -> void:
+	if scene == null:
+		return
 	for c in model.get_children():
 		c.queue_free()
-	model.add_child(scene.instantiate())
+	animation_player = null
+	active_animation = &""
+	var character_instance := scene.instantiate()
+	model.add_child(character_instance)
+	animation_player = _find_animation_player(character_instance)
+	if animation_player != null:
+		_play_character_animation(&"Idle")
+	else:
+		push_warning("The custom character loaded, but no AnimationPlayer was found.")
+
+func _find_animation_player(root: Node) -> AnimationPlayer:
+	if root is AnimationPlayer:
+		return root as AnimationPlayer
+	for child in root.get_children():
+		var found := _find_animation_player(child)
+		if found != null:
+			return found
+	return null
+
+func _play_character_animation(animation_name: StringName) -> void:
+	if animation_player == null or not is_instance_valid(animation_player):
+		return
+	if not animation_player.has_animation(animation_name):
+		return
+	if active_animation == animation_name and animation_player.is_playing():
+		return
+	active_animation = animation_name
+	animation_player.play(animation_name, 0.15)
+
+func _update_character_animation(sprinting: bool) -> void:
+	if animation_player == null or not is_instance_valid(animation_player):
+		return
+	var horizontal_speed := Vector2(velocity.x, velocity.z).length()
+	if horizontal_speed < 0.15:
+		_play_character_animation(&"Idle")
+	elif sprinting:
+		_play_character_animation(&"Run")
+	else:
+		_play_character_animation(&"Walk")
 
 func _mesh(mesh: Mesh, color: Color, pos: Vector3, metallic := 0.0) -> void:
 	var mi := MeshInstance3D.new()
