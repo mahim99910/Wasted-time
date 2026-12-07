@@ -88,10 +88,10 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		var size := _screen_size()
 		if event.pressed:
-			if jump_touch == -1 and event.position.distance_to(_jump_center()) < JUMP_RADIUS + 30:
+			if jump_touch == -1 and event.position.distance_to(_jump_center()) < JUMP_RADIUS + 5:
 				jump_touch = event.index
 				jump_held = true
-			elif sprint_touch == -1 and event.position.distance_to(_sprint_center()) < SPRINT_RADIUS + 24:
+			elif sprint_touch == -1 and event.position.distance_to(_sprint_center()) < SPRINT_RADIUS + 15:
 				sprint_touch = event.index
 				sprint_held = true
 			elif move_touch == -1 and event.position.x < size.x * 0.5:
