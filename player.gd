@@ -14,8 +14,11 @@ const SKIN := Color(0.78, 0.6, 0.48)
 
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var model: Node3D
-var animation_player: AnimationPlayer
-var active_animation: StringName = &""
+var anim: AnimationPlayer
+var current_anim := ""
+const MODEL_PATH := "res://models/adventurer.glb"
+const MODEL_HEIGHT := 1.8
+const ANIM_PREFIX := "CharacterArmature|"
 var pivot: Node3D
 var arm: SpringArm3D
 var cam: Camera3D
@@ -47,7 +50,10 @@ func _ready() -> void:
 	model = Node3D.new()
 	model.name = "Model"
 	add_child(model)
-	_build_placeholder()
+	if ResourceLoader.exists(MODEL_PATH):
+		use_custom_model(load(MODEL_PATH))
+	else:
+		_build_placeholder()
 
 	pivot = Node3D.new()
 	pivot.position.y = 1.5
@@ -170,7 +176,7 @@ func _physics_process(delta: float) -> void:
 		model.rotation.y = lerp_angle(model.rotation.y, target, TURN_SPEED * delta)
 
 	move_and_slide()
-	_update_character_animation(sprint)
+	_update_animation(dir != Vector3.ZERO, sprint)
 
 	# Recover if the player falls through a missing or failed world collision.
 	if global_position.y < -20.0:
@@ -184,49 +190,66 @@ func _physics_process(delta: float) -> void:
 # Replace the placeholder with a real model, e.g.
 # player.use_custom_model(load("res://models/magician.glb"))
 func use_custom_model(scene: PackedScene) -> void:
-	if scene == null:
-		return
 	for c in model.get_children():
 		c.queue_free()
-	animation_player = null
-	active_animation = &""
-	var character_instance := scene.instantiate()
-	model.add_child(character_instance)
-	animation_player = _find_animation_player(character_instance)
-	if animation_player != null:
-		_play_character_animation(&"Idle")
+	anim = null
+	current_anim = ""
+	var inst := scene.instantiate() as Node3D
+	model.add_child(inst)
+	# Quaternius characters face +Z; the game expects -Z.
+	inst.rotation.y = PI
+	_fit_model(inst)
+	anim = _find_animation_player(inst)
+	if anim:
+		for n in anim.get_animation_list():
+			var a := anim.get_animation(n)
+			var looping := n.contains("Idle") or n.contains("Walk") or n.contains("Run")
+			a.loop_mode = Animation.LOOP_LINEAR if looping else Animation.LOOP_NONE
+		_play("Idle")
+
+# Scale the model to MODEL_HEIGHT and put its feet at y = 0.
+func _fit_model(inst: Node3D) -> void:
+	var box := AABB()
+	var first := true
+	for mi in inst.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		var local_box: AABB = inst.global_transform.affine_inverse() * m.global_transform * m.get_aabb()
+		box = local_box if first else box.merge(local_box)
+		first = false
+	if first or box.size.y < 0.01 or box.size.y > 1000.0:
+		return
+	var k := MODEL_HEIGHT / box.size.y
+	inst.scale = Vector3.ONE * k
+	inst.position.y = -box.position.y * k
+
+func _find_animation_player(n: Node) -> AnimationPlayer:
+	var found := n.find_children("*", "AnimationPlayer", true, false)
+	return found[0] as AnimationPlayer if found.size() > 0 else null
+
+func _play(name: String, speed := 1.0) -> void:
+	if anim == null:
+		return
+	var full := ANIM_PREFIX + name
+	if not anim.has_animation(full):
+		full = name
+		if not anim.has_animation(full):
+			return
+	if current_anim == full:
+		anim.speed_scale = speed
+		return
+	current_anim = full
+	anim.play(full, 0.2)
+	anim.speed_scale = speed
+
+func _update_animation(moving: bool, sprinting: bool) -> void:
+	if anim == null:
+		return
+	if not is_on_floor():
+		_play("Run", 0.4)
+	elif moving:
+		_play("Run" if sprinting else "Walk")
 	else:
-		push_warning("The custom character loaded, but no AnimationPlayer was found.")
-
-func _find_animation_player(root: Node) -> AnimationPlayer:
-	if root is AnimationPlayer:
-		return root as AnimationPlayer
-	for child in root.get_children():
-		var found := _find_animation_player(child)
-		if found != null:
-			return found
-	return null
-
-func _play_character_animation(animation_name: StringName) -> void:
-	if animation_player == null or not is_instance_valid(animation_player):
-		return
-	if not animation_player.has_animation(animation_name):
-		return
-	if active_animation == animation_name and animation_player.is_playing():
-		return
-	active_animation = animation_name
-	animation_player.play(animation_name, 0.15)
-
-func _update_character_animation(sprinting: bool) -> void:
-	if animation_player == null or not is_instance_valid(animation_player):
-		return
-	var horizontal_speed := Vector2(velocity.x, velocity.z).length()
-	if horizontal_speed < 0.15:
-		_play_character_animation(&"Idle")
-	elif sprinting:
-		_play_character_animation(&"Run")
-	else:
-		_play_character_animation(&"Walk")
+		_play("Idle")
 
 func _mesh(mesh: Mesh, color: Color, pos: Vector3, metallic := 0.0) -> void:
 	var mi := MeshInstance3D.new()
