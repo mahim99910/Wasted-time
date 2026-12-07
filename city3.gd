@@ -52,7 +52,7 @@ func _build_palace() -> void:
 	var palace := PALACE_SCENE.instantiate() as Node3D
 	palace.name = "City3Palace"
 	palace.position = Vector3(0.0, PALACE_GROUND_OFFSET, 0.0)
-	palace.scale = Vector3(3.0, 3.0, 3.0)
+	palace.scale = Vector3(12.0, 12.0, 12.0)
 	_add_no_shadow(palace)
 	add_child(palace)
 
