@@ -386,9 +386,9 @@ func _select_city3() -> void:
 	else:
 		city3.visible = true
 		city3.process_mode = Node.PROCESS_MODE_INHERIT
-	player.position = Vector3(0, 1.0, -275)
+	player.position = Vector3(-275, 1.0, 0)
 	player.velocity = Vector3.ZERO
-	player.yaw = PI
+	player.yaw = -PI / 2.0
 	player.set_process_input(true)
 	player.set_physics_process(true)
 	player.hud.visible = true
@@ -404,8 +404,8 @@ func _recover_player(target_player: CharacterBody3D) -> void:
 		target_player.global_position = Vector3(0.0, 1.0, 43.0)
 		target_player.velocity = Vector3.ZERO
 	elif is_instance_valid(city3) and city3.visible:
-		target_player.global_position = Vector3(0.0, 1.0, -275.0)
-		target_player.yaw = PI
+		target_player.global_position = Vector3(-275.0, 1.0, 0.0)
+		target_player.yaw = -PI / 2.0
 		target_player.velocity = Vector3.ZERO
 	else:
 		target_player.global_position = Vector3(0.0, 1.0, 12.0)
