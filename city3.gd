@@ -3,15 +3,15 @@ extends Node3D
 # City 3 uses the uploaded Quaternius castle-wall module as its actual perimeter.
 # The source GLB bounds are approximately 2.1m long x 0.94m high x 1.95m deep.
 # The instance scale turns each module into a large wall segment:
-# 10.5m long x 11.2m high x 1.07m thick.
+# 10.5m long x 16.8m high x 4.28m thick.
 const WALL_SCENE: PackedScene = preload("res://Castle by Quaternius - opTOmcN3o9.glb")
 
 const CITY_SIZE := 240.0
 const WALL_LINE := 105.0
 const SEGMENT_LENGTH := 10.5
-const WALL_HEIGHT := 11.2
-const WALL_THICKNESS := 1.07
-const WALL_SCALE := Vector3(5.0, 12.0, 0.55)
+const WALL_HEIGHT := 16.8
+const WALL_THICKNESS := 4.28
+const WALL_SCALE := Vector3(5.0, 18.0, 2.2)
 const SEGMENTS_PER_SIDE := 20
 const GATE_LEFT_INDEX := 9
 const GATE_RIGHT_INDEX := 10
