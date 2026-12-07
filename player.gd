@@ -2,8 +2,8 @@ extends CharacterBody3D
 # Third-person player. Everything is built in code so the project runs with no assets.
 # To use a real model: see MODEL_GUIDE.md and call use_custom_model().
 
-const WALK_SPEED := 5.0
-const SPRINT_SPEED := 8.5
+const WALK_SPEED := 6.5
+const SPRINT_SPEED := 11.5
 const JUMP_VELOCITY := 5.5
 const TURN_SPEED := 10.0
 const MOUSE_SENS := 0.003
@@ -24,10 +24,13 @@ var pitch := -0.3
 const TOUCH_SENS := 0.006
 const JOY_RADIUS := 100.0
 const JUMP_RADIUS := 70.0
+const SPRINT_RADIUS := 58.0
 var hud: Control
 var move_touch := -1
 var look_touch := -1
 var jump_touch := -1
+var sprint_touch := -1
+var sprint_held := false
 var joy_origin := Vector2.ZERO
 var joy_pos := Vector2.ZERO
 var joy_vec := Vector2.ZERO
@@ -78,6 +81,9 @@ func _screen_size() -> Vector2:
 func _jump_center() -> Vector2:
 	return _screen_size() - Vector2(160, 160)
 
+func _sprint_center() -> Vector2:
+	return _screen_size() - Vector2(160, 310)
+
 func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		var size := _screen_size()
@@ -85,6 +91,9 @@ func _input(event: InputEvent) -> void:
 			if jump_touch == -1 and event.position.distance_to(_jump_center()) < JUMP_RADIUS + 30:
 				jump_touch = event.index
 				jump_held = true
+			elif sprint_touch == -1 and event.position.distance_to(_sprint_center()) < SPRINT_RADIUS + 24:
+				sprint_touch = event.index
+				sprint_held = true
 			elif move_touch == -1 and event.position.x < size.x * 0.5:
 				move_touch = event.index
 				joy_origin = event.position
@@ -96,6 +105,9 @@ func _input(event: InputEvent) -> void:
 			if event.index == jump_touch:
 				jump_touch = -1
 				jump_held = false
+			elif event.index == sprint_touch:
+				sprint_touch = -1
+				sprint_held = false
 			elif event.index == move_touch:
 				move_touch = -1
 				joy_vec = Vector2.ZERO
@@ -122,11 +134,17 @@ func _draw_hud() -> void:
 	hud.draw_circle(base, JOY_RADIUS, fill)
 	hud.draw_arc(base, JOY_RADIUS, 0, TAU, 48, gold, 3.0)
 	hud.draw_circle(knob, 40, Color(0.85, 0.68, 0.2, 0.55))
+	# Sprint button (hold to run)
+	var sc := _sprint_center()
+	hud.draw_circle(sc, SPRINT_RADIUS, Color(0.85, 0.68, 0.2, 0.48) if sprint_held else fill)
+	hud.draw_arc(sc, SPRINT_RADIUS, 0, TAU, 48, gold, 3.0)
+	var font := ThemeDB.fallback_font
+	hud.draw_string(font, sc + Vector2(-SPRINT_RADIUS, 7), "RUN",
+		HORIZONTAL_ALIGNMENT_CENTER, SPRINT_RADIUS * 2, 22, Color(1, 1, 1, 0.9))
 	# Jump button
 	var jc := _jump_center()
 	hud.draw_circle(jc, JUMP_RADIUS, Color(0.85, 0.68, 0.2, 0.35) if jump_held else fill)
 	hud.draw_arc(jc, JUMP_RADIUS, 0, TAU, 48, gold, 3.0)
-	var font := ThemeDB.fallback_font
 	hud.draw_string(font, jc + Vector2(-JUMP_RADIUS, 8), "JUMP",
 		HORIZONTAL_ALIGNMENT_CENTER, JUMP_RADIUS * 2, 24, Color(1, 1, 1, 0.8))
 
@@ -157,8 +175,8 @@ func _physics_process(delta: float) -> void:
 	if iv.length() > 0.1:
 		dir = Basis(Vector3.UP, yaw) * Vector3(iv.x, 0, iv.y)
 
-	# Push the joystick all the way (or hold Shift) to sprint
-	var sprint := Input.is_physical_key_pressed(KEY_SHIFT) or joy_vec.length() > 0.95
+	# Hold the on-screen RUN button or Shift to sprint.
+	var sprint := sprint_held or Input.is_physical_key_pressed(KEY_SHIFT)
 	var speed := SPRINT_SPEED if sprint else WALK_SPEED
 	velocity.x = dir.x * speed
 	velocity.z = dir.z * speed
