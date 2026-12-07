@@ -60,3 +60,4 @@ jobs:
           path: build/WastedTime.apk
           if-no-files-found: error
           retention-days: 14
+# Trigger a fresh build for the City 3 palace and spawn update.
