@@ -2,7 +2,7 @@ name: Build Android APK
 
 on:
   push:
-    branches: [main]
+    branches: [main, city3-poly-pizza-pack]
     paths:
       - 'export_presets.cfg'
       - '.github/workflows/android-apk.yml'
@@ -12,6 +12,7 @@ on:
       - 'icon.svg'
       - 'icon_foreground.svg'
       - 'icon_background.svg'
+      - 'Ultimate_Fantasy_City_Assets_Organized.zip'
   workflow_dispatch:
 
 jobs:
@@ -22,6 +23,12 @@ jobs:
     steps:
       - name: Checkout project
         uses: actions/checkout@v4
+
+      - name: Extract City 3 model pack
+        run: |
+          unzip -q Ultimate_Fantasy_City_Assets_Organized.zip -d .
+          test -d Ultimate_Fantasy_City_Assets_Organized/01_Residential
+          find Ultimate_Fantasy_City_Assets_Organized -name '*.fbx' | wc -l
 
       - name: Prepare Godot export templates and settings
         run: |
