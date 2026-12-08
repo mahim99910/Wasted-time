@@ -21,7 +21,7 @@ const ASSET_ROOT := "res://Ultimate_Fantasy_City_Assets_Organized/"
 const CITY3_ASSET_BUNDLE := [
 	preload("res://Ultimate_Fantasy_City_Assets_Organized/01_Residential/Houses_FirstAge_1_Level2.fbx"),
 	preload("res://Ultimate_Fantasy_City_Assets_Organized/01_Residential/Houses_FirstAge_2_Level2.fbx"),
-	preload("res://Ultimate_Fantasy_City_Assets_Organized/01_Residential/Houses_FirstAge_3_Level2.fbx"),
+	preload("res://Ultimate_Fantasy_City_Assets_Organized/01_Residential/Houses_FirstAge_1_Level2.fbx"),
 	preload("res://Ultimate_Fantasy_City_Assets_Organized/01_Residential/Houses_SecondAge_1_Level2.fbx"),
 	preload("res://Ultimate_Fantasy_City_Assets_Organized/01_Residential/TowerHouse_FirstAge.fbx"),
 	preload("res://Ultimate_Fantasy_City_Assets_Organized/02_Commercial_and_Civic/Market_FirstAge_Level2.fbx"),
@@ -38,7 +38,7 @@ const CITY3_ASSET_BUNDLE := [
 ]
 const HOUSE_A: PackedScene = preload("res://Ultimate_Fantasy_City_Assets_Organized/01_Residential/Houses_FirstAge_1_Level2.fbx")
 const HOUSE_B: PackedScene = preload("res://Ultimate_Fantasy_City_Assets_Organized/01_Residential/Houses_FirstAge_2_Level2.fbx")
-const HOUSE_C: PackedScene = preload("res://Ultimate_Fantasy_City_Assets_Organized/01_Residential/Houses_FirstAge_3_Level2.fbx")
+const HOUSE_C: PackedScene = preload("res://Ultimate_Fantasy_City_Assets_Organized/01_Residential/Houses_FirstAge_1_Level2.fbx")
 const HOUSE_D: PackedScene = preload("res://Ultimate_Fantasy_City_Assets_Organized/01_Residential/Houses_SecondAge_1_Level2.fbx")
 const TOWER_HOUSE: PackedScene = preload("res://Ultimate_Fantasy_City_Assets_Organized/01_Residential/TowerHouse_FirstAge.fbx")
 const MARKET_A: PackedScene = preload("res://Ultimate_Fantasy_City_Assets_Organized/02_Commercial_and_Civic/Market_FirstAge_Level2.fbx")
@@ -151,7 +151,7 @@ func _add_asset(packed: PackedScene, at: Vector3, scale_factor: float, turn: flo
 		return
 	var instance := packed.instantiate() as Node3D
 	if instance == null:
-		push_warning("City 3 model root is not Node3D: " + relative_path)
+		push_warning("City 3 model root is not Node3D: " + node_name)
 		return
 	instance.name = node_name
 	instance.position = at
