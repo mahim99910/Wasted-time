@@ -35,7 +35,7 @@ const CITY3_ASSET_BUNDLE := [
 	preload("res://Ultimate_Fantasy_City_Assets_Organized/04_Farms_and_Industry/Windmill_SecondAge.fbx"),
 	preload("res://Ultimate_Fantasy_City_Assets_Organized/04_Farms_and_Industry/Mine.fbx"),
 	preload("res://Ultimate_Fantasy_City_Assets_Organized/05_Fortifications/WallTowers_SecondAge.fbx")
-].size()
+]
 const HOUSE_A := "01_Residential/Houses_FirstAge_1_Level2.fbx"
 const HOUSE_B := "01_Residential/Houses_FirstAge_2_Level2.fbx"
 const HOUSE_C := "01_Residential/Houses_FirstAge_3_Level2.fbx"
