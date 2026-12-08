@@ -7,6 +7,8 @@ on:
       - 'export_presets.cfg'
       - '.github/workflows/android-apk.yml'
       - '**.gd'
+      - 'city3.gd'
+      - 'ci_validate_city3.gd'
       - '**.tscn'
       - 'project.godot'
       - 'icon.svg'
