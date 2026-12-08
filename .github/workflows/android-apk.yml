@@ -1,4 +1,5 @@
 name: Build Android APK
+# Rebuild when City 3 house geometry or entrance proportions change.
 
 on:
   push:
