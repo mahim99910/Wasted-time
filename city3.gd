@@ -229,6 +229,11 @@ func _build_timber_house(at: Vector3, scale_factor: float, style: int) -> void:
 	_add_box(root, "FrontWallLeft", Vector3(w*0.37,h,t), Vector3(-3.15,h*0.5,d*0.5), plaster)
 	_add_box(root, "FrontWallRight", Vector3(w*0.37,h,t), Vector3(3.15,h*0.5,d*0.5), plaster)
 	_add_box(root, "Door", Vector3(2.45,3.45,0.22), Vector3(0,1.725,d*0.5+0.18), dark)
+	# Close the oversized empty opening above the door with a solid plaster infill.
+	# The previous facade only had left/right wall pieces, leaving a dark void
+	# from the door lintel up to the gable. Match the surrounding wall material.
+	_add_box(root, "DoorUpperWallInfill", Vector3(2.70,2.35,t), Vector3(0,4.95,d*0.5), plaster)
+	_add_box(root, "DoorUpperTimberLintel", Vector3(3.05,0.22,0.38), Vector3(0,3.82,d*0.5+0.10), timber)
 	_add_box(root, "DoorFrameTop", Vector3(2.95,0.32,0.42), Vector3(0,3.62,d*0.5+0.12), timber)
 	_add_box(root, "DoorFrameLeft", Vector3(0.25,3.7,0.42), Vector3(-1.35,1.85,d*0.5+0.12), timber)
 	_add_box(root, "DoorFrameRight", Vector3(0.25,3.7,0.42), Vector3(1.35,1.85,d*0.5+0.12), timber)
@@ -274,6 +279,8 @@ func _build_timber_house(at: Vector3, scale_factor: float, style: int) -> void:
 	_add_wall_collision(body, Vector3(t,h,d), Vector3(w*0.5,h*0.5,0))
 	_add_wall_collision(body, Vector3(w*0.34,h,t), Vector3(-w*0.33,h*0.5,d*0.5))
 	_add_wall_collision(body, Vector3(w*0.34,h,t), Vector3(w*0.33,h*0.5,d*0.5))
+	# Collision for the new upper infill: the doorway remains open below the lintel.
+	_add_wall_collision(body, Vector3(2.70,2.35,t), Vector3(0,4.95,d*0.5))
 	root.add_child(body)
 
 func _build_town_hall(at: Vector3, scale_factor: float) -> void:
