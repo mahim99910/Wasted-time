@@ -24,11 +24,20 @@ func _verify_city(city: Node) -> void:
 			quit(1)
 			return
 	var house_count := 0
-	for i in range(15):
+	for i in range(23):
 		if city.find_child("House_%02d" % i, true, false) != null:
 			house_count += 1
-	if house_count < 15:
+	if house_count < 23:
 		push_error("CITY3 TEST FAILED: only %d residential buildings instantiated" % house_count)
+		quit(1)
+		return
+	var spawn_house := city.find_child("House_01", true, false) as Node3D
+	if spawn_house == null or spawn_house.scale.x < 1.7:
+		push_error("CITY3 TEST FAILED: spawn-neighbourhood house scale is too small")
+		quit(1)
+		return
+	if city.find_child("SpawnResidentialLane", true, false) == null:
+		push_error("CITY3 TEST FAILED: spawn neighbourhood street is missing")
 		quit(1)
 		return
 	var mesh_count := _count_meshes(city)
@@ -36,7 +45,7 @@ func _verify_city(city: Node) -> void:
 		push_error("CITY3 TEST FAILED: only %d mesh instances found" % mesh_count)
 		quit(1)
 		return
-	print("CITY3 TEST PASSED: 15 complete houses, required districts, and %d mesh instances." % mesh_count)
+	print("CITY3 TEST PASSED: 23 enlarged houses, required districts, and %d mesh instances." % mesh_count)
 	quit(0)
 
 func _count_meshes(node: Node) -> int:
