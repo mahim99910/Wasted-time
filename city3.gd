@@ -401,6 +401,7 @@ var _gate_open := false
 var _gate_tween: Tween
 var _gate_button: Button
 var _gate_player: CharacterBody3D
+var _gate_blocker_shape: CollisionShape3D
 
 func _build_interactive_gate() -> void:
 	var gate_center_x := -WALL_LINE + SEGMENT_LENGTH * 0.5 + float(GATE_LEFT_INDEX) * SEGMENT_LENGTH
@@ -408,8 +409,27 @@ func _build_interactive_gate() -> void:
 	gate_center_x = (gate_center_x + right_segment_center) * 0.5
 	var half_leaf_width := SEGMENT_LENGTH * 0.5
 	var gate_z := -WALL_LINE
-	_gate_left_pivot = _create_gate_leaf("LeftGateLeaf", Vector3(gate_center_x - half_leaf_width, 0.0, gate_z), half_leaf_width)
-	_gate_right_pivot = _create_gate_leaf("RightGateLeaf", Vector3(gate_center_x + half_leaf_width, 0.0, gate_z), -half_leaf_width)
+	# Hinge each leaf at the OUTER edge of the opening. The previous pivots
+	# were placed at the leaf centres, causing both leaves to overlap.
+	_gate_left_pivot = _create_gate_leaf("LeftGateLeaf", Vector3(gate_center_x - SEGMENT_LENGTH, 0.0, gate_z), half_leaf_width)
+	_gate_right_pivot = _create_gate_leaf("RightGateLeaf", Vector3(gate_center_x + SEGMENT_LENGTH, 0.0, gate_z), -half_leaf_width)
+
+	# A single fixed blocker spans the complete gate opening. This is the
+	# authoritative collision while closed; it is disabled only after opening.
+	var blocker := StaticBody3D.new()
+	blocker.name = "CityGateClosedBlocker"
+	blocker.collision_layer = 1
+	blocker.collision_mask = 1
+	var blocker_shape := CollisionShape3D.new()
+	blocker_shape.name = "GateBlockingShape"
+	var blocker_box := BoxShape3D.new()
+	blocker_box.size = Vector3(SEGMENT_LENGTH * 2.0 + 0.8, WALL_HEIGHT + 1.0, WALL_THICKNESS + 1.0)
+	blocker_shape.shape = blocker_box
+	blocker_shape.position = Vector3(gate_center_x, (WALL_HEIGHT + 1.0) * 0.5, 0.0)
+	blocker.add_child(blocker_shape)
+	blocker.position = Vector3(0.0, 0.0, gate_z)
+	add_child(blocker)
+	_gate_blocker_shape = blocker_shape
 
 	# Only show the touch control when the player is close enough to use the gate.
 	var trigger := Area3D.new()
@@ -469,15 +489,9 @@ func _create_gate_leaf(node_name: String, hinge_position: Vector3, panel_offset_
 	for x_sign in [-1.0, 1.0]:
 		_add_box(pivot, node_name + "_Upright", Vector3(0.42, WALL_HEIGHT - 1.0, 1.5), Vector3(panel_offset_x + x_sign * (SEGMENT_LENGTH * 0.43), (WALL_HEIGHT - 1.0) * 0.5, 0.0), _mat(Color(0.38, 0.23, 0.12)))
 
-	var collider := StaticBody3D.new()
-	collider.name = node_name + "_BlockingCollision"
-	var collision := CollisionShape3D.new()
-	var shape := BoxShape3D.new()
-	shape.size = Vector3(SEGMENT_LENGTH, WALL_HEIGHT - 1.0, 1.45)
-	collision.shape = shape
-	collision.position = Vector3(panel_offset_x, (WALL_HEIGHT - 1.0) * 0.5, 0.0)
-	collider.add_child(collision)
-	pivot.add_child(collider)
+	# Gate leaf visuals are intentionally not individually collidable. The
+	# fixed full-opening blocker above prevents clipping when closed and avoids
+	# rotated StaticBody3D collision artefacts while the doors swing open.
 	return pivot
 
 func _on_gate_area_entered(body: Node3D) -> void:
@@ -495,6 +509,8 @@ func _set_city_gate_open(opened: bool) -> void:
 	_gate_open = opened
 	if not is_instance_valid(_gate_left_pivot) or not is_instance_valid(_gate_right_pivot):
 		return
+	if is_instance_valid(_gate_blocker_shape):
+		_gate_blocker_shape.set_deferred("disabled", opened)
 	if _gate_tween and _gate_tween.is_running():
 		_gate_tween.kill()
 	_gate_tween = create_tween().set_parallel(true)
