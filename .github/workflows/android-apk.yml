@@ -6,7 +6,7 @@ on:
     paths:
       - 'export_presets.cfg'
       - '.github/workflows/android-apk.yml'
-      - '**.gd'
+      - '**.gd'\n      - 'city3.gd'
       - '**.tscn'
       - 'project.godot'
       - 'icon.svg'
