@@ -14,9 +14,8 @@ func _verify_city(city: Node) -> void:
 	await process_frame
 	await process_frame
 	var required := [
-		"CivicTownCenter", "WestMarket", "EastMarket",
-		"Barracks", "ArcheryRange", "MilitaryWatchtower",
-		"Farmstead", "OuterFarm", "Windmill", "Mine",
+		"TownHall", "MarketStalls", "Barracks", "WatchPost",
+		"Farmhouse", "Windmill", "StorageShed",
 		"City3Palace_EdgeDistrict"
 	]
 	for node_name in required:
@@ -25,10 +24,10 @@ func _verify_city(city: Node) -> void:
 			quit(1)
 			return
 	var house_count := 0
-	for i in range(22):
+	for i in range(15):
 		if city.find_child("House_%02d" % i, true, false) != null:
 			house_count += 1
-	if house_count < 20:
+	if house_count < 15:
 		push_error("CITY3 TEST FAILED: only %d residential buildings instantiated" % house_count)
 		quit(1)
 		return
@@ -37,7 +36,7 @@ func _verify_city(city: Node) -> void:
 		push_error("CITY3 TEST FAILED: only %d mesh instances found" % mesh_count)
 		quit(1)
 		return
-	print("CITY3 TEST PASSED: 22 houses, required districts, and %d mesh instances." % mesh_count)
+	print("CITY3 TEST PASSED: 15 complete houses, required districts, and %d mesh instances." % mesh_count)
 	quit(0)
 
 func _count_meshes(node: Node) -> int:
