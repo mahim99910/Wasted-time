@@ -62,11 +62,16 @@ func _ready() -> void:
 	_build_interactive_gate()
 
 func _process(_delta: float) -> void:
+	# The player is created by Main and remains outside the City3 scene.
+	# Reacquire it if City3 is loaded/re-enabled after switching cities.
 	if not is_instance_valid(_gate_player):
 		_gate_player = get_tree().root.find_child("Player", true, false) as CharacterBody3D
 	if is_instance_valid(_gate_player) and is_instance_valid(_gate_button):
-		var distance := Vector2(_gate_player.global_position.x - 3.0, _gate_player.global_position.z + WALL_LINE).length()
-		var in_range := distance <= 22.0
+		var gate_center_x := 3.0
+		var distance := Vector2(_gate_player.global_position.x - gate_center_x, _gate_player.global_position.z + WALL_LINE).length()
+		# A slightly wider approach range makes the touch control appear before
+		# the player is pressed against the gate.
+		var in_range := distance <= 32.0
 		_gate_button.visible = in_range
 		_gate_button.disabled = not in_range
 
@@ -461,16 +466,29 @@ func _build_interactive_gate() -> void:
 	_gate_button.visible = false
 	_gate_button.disabled = true
 	_gate_button.mouse_filter = Control.MOUSE_FILTER_STOP
-	_gate_button.custom_minimum_size = Vector2(260.0, 80.0)
+	_gate_button.custom_minimum_size = Vector2(280.0, 72.0)
 	_gate_button.anchor_left = 0.5
 	_gate_button.anchor_right = 0.5
 	_gate_button.anchor_top = 1.0
 	_gate_button.anchor_bottom = 1.0
-	_gate_button.offset_left = -130.0
-	_gate_button.offset_right = 130.0
-	_gate_button.offset_top = -230.0
-	_gate_button.offset_bottom = -150.0
-	_gate_button.add_theme_font_size_override("font_size", 24)
+	_gate_button.offset_left = -140.0
+	_gate_button.offset_right = 140.0
+	# Keep the action in the clear lower-middle area, away from RUN/JUMP.
+	_gate_button.offset_top = -170.0
+	_gate_button.offset_bottom = -98.0
+	_gate_button.focus_mode = Control.FOCUS_NONE
+	_gate_button.process_mode = Node.PROCESS_MODE_ALWAYS
+	_gate_button.add_theme_font_size_override("font_size", 22)
+	var gate_button_style := StyleBoxFlat.new()
+	gate_button_style.bg_color = Color(0.12, 0.16, 0.20, 0.96)
+	gate_button_style.border_color = Color(0.86, 0.68, 0.30, 1.0)
+	gate_button_style.set_border_width_all(3)
+	gate_button_style.set_corner_radius_all(12)
+	_gate_button.add_theme_stylebox_override("normal", gate_button_style)
+	var gate_button_hover := gate_button_style.duplicate() as StyleBoxFlat
+	gate_button_hover.bg_color = Color(0.22, 0.25, 0.27, 1.0)
+	_gate_button.add_theme_stylebox_override("hover", gate_button_hover)
+	_gate_button.add_theme_stylebox_override("pressed", gate_button_hover)
 	_gate_button.pressed.connect(_toggle_city_gate)
 	layer.add_child(_gate_button)
 
