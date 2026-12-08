@@ -45,6 +45,15 @@ jobs:
             exit 1
           fi
 
+      - name: Load City 3 and verify all districts and building meshes
+        run: |
+          godot --headless --path . --script res://ci_validate_city3.gd > city3.log 2>&1
+          cat city3.log
+          if grep -E 'SCRIPT ERROR:|ERROR: Failed to load script|CITY3 TEST FAILED|Parse Error' city3.log; then
+            exit 1
+          fi
+          grep -q 'CITY3 TEST PASSED' city3.log
+
       - name: Run main scene headlessly and fail on runtime script errors
         run: |
           godot --headless --path . --quit-after 3 > runtime.log 2>&1
