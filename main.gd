@@ -427,6 +427,10 @@ func _build_sky() -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.fog_enabled = true
+	# City 3 is much larger than the original town. Keep nearby buildings
+	# (especially the palace) clear and let fog soften only the far skyline.
+	env.fog_depth_begin = 180.0
+	env.fog_depth_end = 1000.0
 	env.volumetric_fog_enabled = false
 	env.ssao_enabled = false
 	env.ssil_enabled = false
@@ -558,8 +562,9 @@ func _apply_time() -> void:
 
 	env.ambient_light_color = C_NIGHT_AMB.lerp(C_DAY_AMB, day)
 	env.ambient_light_energy = lerpf(0.8, 1.0, day)
-	env.fog_light_color = hor.darkened(0.05)
-	env.fog_density = lerpf(0.0045, 0.0028, day)
+	# Use a subtle atmospheric haze instead of washing nearby architecture white.
+	env.fog_light_color = hor.darkened(0.18)
+	env.fog_density = lerpf(0.0010, 0.00045, day)
 
 	# Moon and stars follow the player so they always look far away
 	var pp := player.position if player != null else Vector3.ZERO
