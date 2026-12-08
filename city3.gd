@@ -61,6 +61,15 @@ func _ready() -> void:
 	_build_perimeter()
 	_build_interactive_gate()
 
+func _process(_delta: float) -> void:
+	if not is_instance_valid(_gate_player):
+		_gate_player = get_tree().root.find_child("Player", true, false) as CharacterBody3D
+	if is_instance_valid(_gate_player) and is_instance_valid(_gate_button):
+		var distance := Vector2(_gate_player.global_position.x - 3.0, _gate_player.global_position.z + WALL_LINE).length()
+		var in_range := distance <= 22.0
+		_gate_button.visible = in_range
+		_gate_button.disabled = not in_range
+
 func _build_ground() -> void:
 	var ground := MeshInstance3D.new()
 	ground.name = "City3Ground"
@@ -181,6 +190,19 @@ func _add_gable_panel(parent: Node3D, node_name: String, z_pos: float, material:
 	panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(panel)
 
+func _add_box_collision(parent: Node3D, node_name: String, size: Vector3, at: Vector3) -> void:
+	var body := StaticBody3D.new()
+	body.name = node_name + "_Collision"
+	body.collision_layer = 1
+	body.collision_mask = 1
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = size
+	collision.shape = shape
+	collision.position = at
+	body.add_child(collision)
+	parent.add_child(body)
+
 func _build_timber_house(at: Vector3, scale_factor: float, style: int) -> void:
 	var root := Node3D.new()
 	root.name = "CompleteHouse_%02d" % style
@@ -273,11 +295,14 @@ func _build_market(at: Vector3, scale_factor: float = 1.0) -> void:
 	for i in range(3):
 		var z := float(i) * 13.0
 		_add_box(root, "StallCounter", Vector3(10,1.5,5), Vector3(float(i-1)*13.0,0.75,z), wood)
+		_add_box_collision(root, "StallCounter", Vector3(10,1.5,5), Vector3(float(i-1)*13.0,0.75,z))
 		_add_box(root, "Canopy", Vector3(11,0.35,6), Vector3(float(i-1)*13.0,4.0,z), canvas_a if i%2==0 else canvas_b)
 		for x in [-4.6,4.6]:
 			for zz in [-2.4,2.4]:
 				_add_box(root, "CanopyPost", Vector3(0.25,4.0,0.25), Vector3(float(i-1)*13.0+x,2.0,z+zz), wood)
+				_add_box_collision(root, "CanopyPost", Vector3(0.25,4.0,0.25), Vector3(float(i-1)*13.0+x,2.0,z+zz))
 		_add_box(root, "GoodsCrate", Vector3(2.0,1.2,1.6), Vector3(float(i-1)*13.0,2.0,z), canvas_b)
+		_add_box_collision(root, "GoodsCrate", Vector3(2.0,1.2,1.6), Vector3(float(i-1)*13.0,2.0,z))
 
 func _build_barracks(at: Vector3) -> void:
 	_build_timber_house(at, 2.0, 1)
@@ -316,6 +341,7 @@ func _build_windmill(at: Vector3) -> void:
 	var stone := _mat(Color(0.65,0.56,0.42))
 	var wood := _mat(Color(0.28,0.16,0.09))
 	_add_box(root, "MillTower", Vector3(7,13,7), Vector3(0,6.5,0), stone)
+	_add_box_collision(root, "MillTower", Vector3(7,13,7), Vector3(0,6.5,0))
 	_add_box(root, "MillRoof", Vector3(9,1.0,9), Vector3(0,13.5,0), _mat(Color(0.32,0.14,0.10)))
 	for i in range(4):
 		var sail := _add_box(root, "MillSail", Vector3(1.1,13,0.35), Vector3(0,17.0,4.6), wood)
@@ -340,7 +366,14 @@ func _add_asset(packed: PackedScene, at: Vector3, scale_factor: float, turn: flo
 	instance.rotation.y = turn
 	instance.scale = Vector3.ONE * scale_factor
 	_add_no_shadow(instance)
+	_add_static_mesh_collisions(instance)
 	add_child(instance)
+
+func _add_static_mesh_collisions(node: Node) -> void:
+	if node is MeshInstance3D and node.mesh != null:
+		node.create_trimesh_collision()
+	for child in node.get_children():
+		_add_static_mesh_collisions(child)
 
 func _build_edge_palace() -> void:
 	# Palace is deliberately at the far south-east corner, away from the town centre.
@@ -367,6 +400,7 @@ var _gate_right_pivot: Node3D
 var _gate_open := false
 var _gate_tween: Tween
 var _gate_button: Button
+var _gate_player: CharacterBody3D
 
 func _build_interactive_gate() -> void:
 	var gate_center_x := -WALL_LINE + SEGMENT_LENGTH * 0.5 + float(GATE_LEFT_INDEX) * SEGMENT_LENGTH
@@ -392,21 +426,23 @@ func _build_interactive_gate() -> void:
 
 	var layer := CanvasLayer.new()
 	layer.name = "GateInteractionUI"
-	layer.layer = 12
+	layer.layer = 200
 	add_child(layer)
 	_gate_button = Button.new()
 	_gate_button.name = "OpenCloseGateButton"
 	_gate_button.text = "OPEN GATE"
 	_gate_button.visible = false
-	_gate_button.custom_minimum_size = Vector2(210.0, 66.0)
+	_gate_button.disabled = true
+	_gate_button.mouse_filter = Control.MOUSE_FILTER_STOP
+	_gate_button.custom_minimum_size = Vector2(260.0, 80.0)
 	_gate_button.anchor_left = 0.5
 	_gate_button.anchor_right = 0.5
 	_gate_button.anchor_top = 1.0
 	_gate_button.anchor_bottom = 1.0
-	_gate_button.offset_left = -105.0
-	_gate_button.offset_right = 105.0
-	_gate_button.offset_top = -170.0
-	_gate_button.offset_bottom = -104.0
+	_gate_button.offset_left = -130.0
+	_gate_button.offset_right = 130.0
+	_gate_button.offset_top = -230.0
+	_gate_button.offset_bottom = -150.0
 	_gate_button.add_theme_font_size_override("font_size", 24)
 	_gate_button.pressed.connect(_toggle_city_gate)
 	layer.add_child(_gate_button)
