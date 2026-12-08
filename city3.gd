@@ -284,7 +284,10 @@ func _build_timber_house(at: Vector3, scale_factor: float, style: int) -> void:
 	_add_wall_collision(body, Vector3(t,h,d), Vector3(w*0.5,h*0.5,0))
 	_add_wall_collision(body, Vector3(w*0.34,h,t), Vector3(-w*0.33,h*0.5,d*0.5))
 	_add_wall_collision(body, Vector3(w*0.34,h,t), Vector3(w*0.33,h*0.5,d*0.5))
-	# Collision for the new upper infill: the doorway remains open below the lintel.
+	# The doorway is visually fitted with a closed door, so it must block the
+	# player too. Previously the wall collision deliberately left this gap empty.
+	_add_wall_collision(body, Vector3(2.45,3.45,0.42), Vector3(0,1.725,d*0.5+0.18))
+	# Collision for the upper infill above the doorway.
 	_add_wall_collision(body, Vector3(2.70,2.35,t), Vector3(0,4.95,d*0.5))
 	root.add_child(body)
 
