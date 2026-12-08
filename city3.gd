@@ -108,42 +108,184 @@ func _build_roads_and_squares() -> void:
 	_add_road("FarmTrack", Vector3(-320, 0.018, 285), Vector2(230, 12), Color(0.40, 0.36, 0.29))
 
 func _build_city_districts() -> void:
-	# Civic and trading square, deliberately central to the town rather than the palace.
-	_add_asset(TOWN_CENTER, Vector3(0, 0, -58), 4.5, 0.0, "CivicTownCenter")
-	_add_asset(MARKET_A, Vector3(-62, 0, -12), 3.5, PI * 0.5, "WestMarket")
-	_add_asset(MARKET_B, Vector3(62, 0, 12), 3.5, -PI * 0.5, "EastMarket")
-	_add_asset(STORAGE, Vector3(105, 0, -85), 3.0, 0.0, "MarketStorage")
-
-	# Residential quarters: varied house silhouettes on both sides of the avenues.
+	# Build a populated medieval town around the existing player approach.
+	# The supplied RTS FBX house meshes are incomplete-looking frame assets,
+	# so they are no longer used as the main visible buildings.
+	_build_town_hall(Vector3(-25, 0, -82), 1.45)
+	_build_market(Vector3(48, 0, -12))
+	_build_market(Vector3(48, 0, 34))
+	_build_town_hall(Vector3(145, 0, 88), 1.8)
+	_build_barracks(Vector3(260, 0, 125))
+	_build_watch_post(Vector3(315, 0, 205))
+	_build_farmstead(Vector3(-365, 0, 245))
+	_build_windmill(Vector3(-405, 0, 335))
+	_build_storage_shed(Vector3(-280, 0, 280))
 	var homes := [
-		[HOUSE_A, Vector3(-150, 0, -105), 0.0], [HOUSE_B, Vector3(-235, 0, -105), 0.0],
-		[HOUSE_C, Vector3(-150, 0, -175), PI], [HOUSE_D, Vector3(-235, 0, -175), PI],
-		[TOWER_HOUSE, Vector3(-145, 0, 105), 0.0], [HOUSE_B, Vector3(-235, 0, 105), 0.0],
-		[HOUSE_D, Vector3(-145, 0, 175), PI], [HOUSE_A, Vector3(-235, 0, 175), PI],
-		[HOUSE_C, Vector3(145, 0, -105), 0.0], [HOUSE_A, Vector3(235, 0, -105), 0.0],
-		[HOUSE_D, Vector3(145, 0, -175), PI], [TOWER_HOUSE, Vector3(235, 0, -175), PI],
-		[HOUSE_B, Vector3(145, 0, 105), 0.0], [HOUSE_C, Vector3(235, 0, 105), 0.0],
-		[HOUSE_A, Vector3(145, 0, 175), PI], [HOUSE_D, Vector3(235, 0, 175), PI],
-		[HOUSE_B, Vector3(-70, 0, -285), 0.0], [HOUSE_C, Vector3(25, 0, -285), 0.0],
-		[HOUSE_A, Vector3(115, 0, -285), 0.0], [HOUSE_D, Vector3(-70, 0, 285), PI],
-		[HOUSE_B, Vector3(25, 0, 285), PI], [HOUSE_C, Vector3(115, 0, 285), PI]
+		Vector3(-190, 0, -55), Vector3(-125, 0, -65), Vector3(-55, 0, -165),
+		Vector3(20, 0, -165), Vector3(115, 0, -165), Vector3(195, 0, -80),
+		Vector3(-190, 0, 65), Vector3(-125, 0, 85), Vector3(-55, 0, 145),
+		Vector3(35, 0, 145), Vector3(125, 0, 175), Vector3(205, 0, 45),
+		Vector3(-345, 0, -75), Vector3(-275, 0, -115), Vector3(-345, 0, 35)
 	]
 	for i in range(homes.size()):
-		var entry: Array = homes[i]
-		_add_asset(entry[0] as PackedScene, entry[1], 3.5, float(entry[2]), "House_%02d" % i)
+		_build_timber_house(homes[i], 1.0 + float(i % 3) * 0.12, i % 4)
 
-	# Military quarter on the north-east side, separated from the market square.
-	_add_asset(BARRACKS, Vector3(285, 0, 145), 4.0, PI, "Barracks")
-	_add_asset(ARCHERY, Vector3(355, 0, 205), 3.5, PI, "ArcheryRange")
-	_add_asset(WATCHTOWER, Vector3(250, 0, 245), 3.5, 0.0, "MilitaryWatchtower")
-	_add_asset(WALL_TOWER, Vector3(385, 0, 120), 3.0, 0.0, "QuarterGateTower")
+func _mat(color: Color, roughness: float = 1.0) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color
+	m.roughness = roughness
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return m
 
-	# Working outskirts: farms, mill and mine occupy the south-west edge.
-	_add_asset(FARM, Vector3(-350, 0, 300), 3.5, 0.0, "Farmstead")
-	_add_asset(FARM, Vector3(-245, 0, 350), 3.5, PI * 0.5, "OuterFarm")
-	_add_asset(WINDMILL, Vector3(-390, 0, 210), 3.5, 0.0, "Windmill")
-	_add_asset(MINE, Vector3(-405, 0, 365), 3.5, 0.0, "Mine")
-	_add_asset(STORAGE, Vector3(-285, 0, 255), 3.0, 0.0, "FarmStorage")
+func _add_box(parent: Node3D, node_name: String, size: Vector3, at: Vector3, material: Material) -> MeshInstance3D:
+	var item := MeshInstance3D.new()
+	item.name = node_name
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	item.mesh = mesh
+	item.material_override = material
+	item.position = at
+	item.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(item)
+	return item
+
+func _add_wall_collision(body: StaticBody3D, size: Vector3, at: Vector3) -> void:
+	var cs := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = size
+	cs.shape = shape
+	cs.position = at
+	body.add_child(cs)
+
+func _build_timber_house(at: Vector3, scale_factor: float, style: int) -> void:
+	var root := Node3D.new()
+	root.name = "CompleteHouse_%02d" % style
+	root.position = at
+	root.scale = Vector3.ONE * scale_factor
+	add_child(root)
+	var wall_colors := [Color(0.78,0.65,0.46), Color(0.72,0.57,0.39), Color(0.83,0.74,0.58), Color(0.67,0.59,0.46)]
+	var roof_colors := [Color(0.34,0.12,0.09), Color(0.22,0.25,0.27), Color(0.43,0.22,0.12), Color(0.28,0.16,0.12)]
+	var plaster := _mat(wall_colors[style % wall_colors.size()])
+	var timber := _mat(Color(0.25,0.13,0.075))
+	var roof := _mat(roof_colors[style % roof_colors.size()])
+	var dark := _mat(Color(0.10,0.075,0.055))
+	var glass := _mat(Color(0.16,0.28,0.34), 0.45)
+	var trim := _mat(Color(0.86,0.72,0.48))
+	var w := 10.0
+	var d := 12.0
+	var h := 6.2
+	var t := 0.55
+	# Four separate walls leave a real doorway opening on the south-facing side.
+	_add_box(root, "RearWall", Vector3(w,h,t), Vector3(0,h*0.5,-d*0.5), plaster)
+	_add_box(root, "LeftWall", Vector3(t,h,d), Vector3(-w*0.5,h*0.5,0), plaster)
+	_add_box(root, "RightWall", Vector3(t,h,d), Vector3(w*0.5,h*0.5,0), plaster)
+	_add_box(root, "FrontWallLeft", Vector3(w*0.34,h,t), Vector3(-w*0.33,h*0.5,d*0.5), plaster)
+	_add_box(root, "FrontWallRight", Vector3(w*0.34,h,t), Vector3(w*0.33,h*0.5,d*0.5), plaster)
+	_add_box(root, "Door", Vector3(1.9,3.3,0.22), Vector3(0,1.65,d*0.5+0.18), dark)
+	_add_box(root, "DoorFrameTop", Vector3(2.35,0.28,0.35), Vector3(0,3.42,d*0.5+0.12), timber)
+	_add_box(root, "DoorFrameLeft", Vector3(0.22,3.5,0.35), Vector3(-1.05,1.75,d*0.5+0.12), timber)
+	_add_box(root, "DoorFrameRight", Vector3(0.22,3.5,0.35), Vector3(1.05,1.75,d*0.5+0.12), timber)
+	# Timber framing, window recesses and warm trim make the facades readable at player scale.
+	for x in [-4.45, 4.45]:
+		_add_box(root, "FrontTimberPost", Vector3(0.32,h+0.2,0.34), Vector3(x,h*0.5,d*0.5+0.08), timber)
+	for x in [-2.8, 2.8]:
+		_add_box(root, "FrontWindow", Vector3(1.45,1.55,0.18), Vector3(x,3.55,d*0.5+0.12), glass)
+		_add_box(root, "WindowSill", Vector3(1.8,0.18,0.38), Vector3(x,2.72,d*0.5+0.2), trim)
+		_add_box(root, "WindowLintel", Vector3(1.8,0.18,0.38), Vector3(x,4.38,d*0.5+0.2), timber)
+		_add_box(root, "WindowMullion", Vector3(0.12,1.5,0.22), Vector3(x,3.55,d*0.5+0.24), timber)
+	for y in [0.45, 5.7]:
+		_add_box(root, "FacadeBeam", Vector3(w+0.3,0.28,0.42), Vector3(0,y,d*0.5+0.08), timber)
+	# Pitched roof: two broad sloped panels plus triangular gable ends.
+	var roof_angle := atan(5.0 / 6.0)
+	var panel_length := 7.9
+	var left_roof := _add_box(root, "LeftRoofSlope", Vector3(panel_length,0.48,d+1.0), Vector3(-2.9,7.15,0), roof)
+	left_roof.rotation.z = roof_angle
+	var right_roof := _add_box(root, "RightRoofSlope", Vector3(panel_length,0.48,d+1.0), Vector3(2.9,7.15,0), roof)
+	right_roof.rotation.z = -roof_angle
+	_add_box(root, "RoofRidge", Vector3(0.5,0.55,d+1.2), Vector3(0,9.65,0), timber)
+	_add_box(root, "Chimney", Vector3(0.9,2.8,0.9), Vector3(3.0,8.0,-3.2), plaster)
+	_add_box(root, "ChimneyCap", Vector3(1.2,0.25,1.2), Vector3(3.0,9.45,-3.2), timber)
+	# Continuous side and rear collision, with an open front doorway.
+	var body := StaticBody3D.new()
+	body.name = "HouseCollision"
+	_add_wall_collision(body, Vector3(w,h,t), Vector3(0,h*0.5,-d*0.5))
+	_add_wall_collision(body, Vector3(t,h,d), Vector3(-w*0.5,h*0.5,0))
+	_add_wall_collision(body, Vector3(t,h,d), Vector3(w*0.5,h*0.5,0))
+	_add_wall_collision(body, Vector3(w*0.34,h,t), Vector3(-w*0.33,h*0.5,d*0.5))
+	_add_wall_collision(body, Vector3(w*0.34,h,t), Vector3(w*0.33,h*0.5,d*0.5))
+	root.add_child(body)
+
+func _build_town_hall(at: Vector3, scale_factor: float) -> void:
+	_build_timber_house(at, scale_factor, 2)
+	var root := get_child(get_child_count()-1) as Node3D
+	root.name = "TownHall"
+	_add_box(root, "HallBanner", Vector3(0.22,3.0,0.12), Vector3(0,6.0,6.5), _mat(Color(0.55,0.12,0.08)))
+	_add_box(root, "HallBannerCrossbar", Vector3(2.2,0.18,0.18), Vector3(0,7.3,6.5), _mat(Color(0.82,0.66,0.38)))
+
+func _build_market(at: Vector3) -> void:
+	var root := Node3D.new()
+	root.name = "MarketStalls"
+	root.position = at
+	add_child(root)
+	var wood := _mat(Color(0.28,0.16,0.09))
+	var canvas_a := _mat(Color(0.68,0.19,0.12))
+	var canvas_b := _mat(Color(0.88,0.72,0.46))
+	for i in range(3):
+		var z := float(i) * 13.0
+		_add_box(root, "StallCounter", Vector3(10,1.5,5), Vector3(float(i-1)*13.0,0.75,z), wood)
+		_add_box(root, "Canopy", Vector3(11,0.35,6), Vector3(float(i-1)*13.0,4.0,z), canvas_a if i%2==0 else canvas_b)
+		for x in [-4.6,4.6]:
+			for zz in [-2.4,2.4]:
+				_add_box(root, "CanopyPost", Vector3(0.25,4.0,0.25), Vector3(float(i-1)*13.0+x,2.0,z+zz), wood)
+		_add_box(root, "GoodsCrate", Vector3(2.0,1.2,1.6), Vector3(float(i-1)*13.0,2.0,z), canvas_b)
+
+func _build_barracks(at: Vector3) -> void:
+	_build_timber_house(at, 1.65, 1)
+	var root := get_child(get_child_count()-1) as Node3D
+	root.name = "Barracks"
+	_add_box(root, "BarracksSign", Vector3(3.0,1.0,0.2), Vector3(0,5.0,10.0), _mat(Color(0.48,0.12,0.08)))
+
+func _build_watch_post(at: Vector3) -> void:
+	var root := Node3D.new()
+	root.name = "WatchPost"
+	root.position = at
+	add_child(root)
+	var wood := _mat(Color(0.27,0.16,0.09))
+	var stone := _mat(Color(0.48,0.45,0.39))
+	_add_box(root, "TowerBase", Vector3(7,9,7), Vector3(0,4.5,0), stone)
+	_add_box(root, "TowerTop", Vector3(10,1.2,10), Vector3(0,9.5,0), wood)
+	_add_box(root, "TowerRoof", Vector3(11,0.7,11), Vector3(0,12.0,0), _mat(Color(0.34,0.13,0.09)))
+	var body := StaticBody3D.new()
+	_add_wall_collision(body, Vector3(7,9,7), Vector3(0,4.5,0))
+	root.add_child(body)
+
+func _build_farmstead(at: Vector3) -> void:
+	_build_timber_house(at, 1.2, 0)
+	var root := get_child(get_child_count()-1) as Node3D
+	root.name = "Farmhouse"
+	var field := _mat(Color(0.39,0.34,0.18))
+	for row in range(5):
+		_add_box(root, "CropRow", Vector3(18,0.12,0.8), Vector3(0,0.12,-14.0+float(row)*2.5), field)
+	_add_box(root, "HayStack", Vector3(4,2.8,4), Vector3(11,1.4,10), _mat(Color(0.72,0.56,0.25)))
+
+func _build_windmill(at: Vector3) -> void:
+	var root := Node3D.new()
+	root.name = "Windmill"
+	root.position = at
+	add_child(root)
+	var stone := _mat(Color(0.65,0.56,0.42))
+	var wood := _mat(Color(0.28,0.16,0.09))
+	_add_box(root, "MillTower", Vector3(7,13,7), Vector3(0,6.5,0), stone)
+	_add_box(root, "MillRoof", Vector3(9,1.0,9), Vector3(0,13.5,0), _mat(Color(0.32,0.14,0.10)))
+	for i in range(4):
+		var sail := _add_box(root, "MillSail", Vector3(1.1,13,0.35), Vector3(0,17.0,4.6), wood)
+		sail.rotation.z = float(i) * PI * 0.5
+
+func _build_storage_shed(at: Vector3) -> void:
+	_build_timber_house(at, 0.8, 3)
+	var root := get_child(get_child_count()-1) as Node3D
+	root.name = "StorageShed"
+	_add_box(root, "ShedSign", Vector3(2.5,0.8,0.2), Vector3(0,4.0,6.4), _mat(Color(0.38,0.22,0.10)))
 
 func _add_asset(packed: PackedScene, at: Vector3, scale_factor: float, turn: float, node_name: String) -> void:
 	if packed == null:
