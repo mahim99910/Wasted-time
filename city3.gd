@@ -59,6 +59,7 @@ func _ready() -> void:
 	_build_city_districts()
 	_build_edge_palace()
 	_build_perimeter()
+	_build_interactive_gate()
 
 func _build_ground() -> void:
 	var ground := MeshInstance3D.new()
@@ -356,6 +357,117 @@ func _add_palace_collision(node: Node) -> void:
 		node.create_trimesh_collision()
 	for child in node.get_children():
 		_add_palace_collision(child)
+
+
+# The entrance is a pair of hinged leaves. Their collision bodies rotate with
+# the leaves, so the opening is physically blocked while closed and passable
+# only after the player opens it.
+var _gate_left_pivot: Node3D
+var _gate_right_pivot: Node3D
+var _gate_open := false
+var _gate_tween: Tween
+var _gate_button: Button
+
+func _build_interactive_gate() -> void:
+	var gate_center_x := -WALL_LINE + SEGMENT_LENGTH * 0.5 + float(GATE_LEFT_INDEX) * SEGMENT_LENGTH
+	var right_segment_center := -WALL_LINE + SEGMENT_LENGTH * 0.5 + float(GATE_RIGHT_INDEX) * SEGMENT_LENGTH
+	gate_center_x = (gate_center_x + right_segment_center) * 0.5
+	var half_leaf_width := SEGMENT_LENGTH * 0.5
+	var gate_z := -WALL_LINE
+	_gate_left_pivot = _create_gate_leaf("LeftGateLeaf", Vector3(gate_center_x - half_leaf_width, 0.0, gate_z), half_leaf_width)
+	_gate_right_pivot = _create_gate_leaf("RightGateLeaf", Vector3(gate_center_x + half_leaf_width, 0.0, gate_z), -half_leaf_width)
+
+	# Only show the touch control when the player is close enough to use the gate.
+	var trigger := Area3D.new()
+	trigger.name = "GateInteractionArea"
+	trigger.position = Vector3(gate_center_x, 5.0, gate_z + 4.0)
+	var trigger_shape := CollisionShape3D.new()
+	var trigger_box := BoxShape3D.new()
+	trigger_box.size = Vector3(34.0, 12.0, 24.0)
+	trigger_shape.shape = trigger_box
+	trigger.add_child(trigger_shape)
+	trigger.body_entered.connect(_on_gate_area_entered)
+	trigger.body_exited.connect(_on_gate_area_exited)
+	add_child(trigger)
+
+	var layer := CanvasLayer.new()
+	layer.name = "GateInteractionUI"
+	layer.layer = 12
+	add_child(layer)
+	_gate_button = Button.new()
+	_gate_button.name = "OpenCloseGateButton"
+	_gate_button.text = "OPEN GATE"
+	_gate_button.visible = false
+	_gate_button.custom_minimum_size = Vector2(210.0, 66.0)
+	_gate_button.anchor_left = 0.5
+	_gate_button.anchor_right = 0.5
+	_gate_button.anchor_top = 1.0
+	_gate_button.anchor_bottom = 1.0
+	_gate_button.offset_left = -105.0
+	_gate_button.offset_right = 105.0
+	_gate_button.offset_top = -170.0
+	_gate_button.offset_bottom = -104.0
+	_gate_button.add_theme_font_size_override("font_size", 24)
+	_gate_button.pressed.connect(_toggle_city_gate)
+	layer.add_child(_gate_button)
+
+func _create_gate_leaf(node_name: String, hinge_position: Vector3, panel_offset_x: float) -> Node3D:
+	var pivot := Node3D.new()
+	pivot.name = node_name + "_Hinge"
+	pivot.position = hinge_position
+	add_child(pivot)
+
+	var panel := MeshInstance3D.new()
+	panel.name = node_name + "_WoodPanel"
+	var panel_mesh := BoxMesh.new()
+	panel_mesh.size = Vector3(SEGMENT_LENGTH, WALL_HEIGHT - 1.0, 1.15)
+	panel.mesh = panel_mesh
+	panel.position = Vector3(panel_offset_x, (WALL_HEIGHT - 1.0) * 0.5, 0.0)
+	panel.material_override = _mat(Color(0.25, 0.13, 0.075))
+	panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	pivot.add_child(panel)
+
+	# Reinforced horizontal bands and diagonal braces make both gate faces readable.
+	for y in [1.0, 5.0, 9.0, 13.0]:
+		_add_box(pivot, node_name + "_IronBand", Vector3(SEGMENT_LENGTH + 0.15, 0.32, 1.42), Vector3(panel_offset_x, y, 0.0), _mat(Color(0.18, 0.19, 0.20)))
+	for x_sign in [-1.0, 1.0]:
+		_add_box(pivot, node_name + "_Upright", Vector3(0.42, WALL_HEIGHT - 1.0, 1.5), Vector3(panel_offset_x + x_sign * (SEGMENT_LENGTH * 0.43), (WALL_HEIGHT - 1.0) * 0.5, 0.0), _mat(Color(0.38, 0.23, 0.12)))
+
+	var collider := StaticBody3D.new()
+	collider.name = node_name + "_BlockingCollision"
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(SEGMENT_LENGTH, WALL_HEIGHT - 1.0, 1.45)
+	collision.shape = shape
+	collision.position = Vector3(panel_offset_x, (WALL_HEIGHT - 1.0) * 0.5, 0.0)
+	collider.add_child(collision)
+	pivot.add_child(collider)
+	return pivot
+
+func _on_gate_area_entered(body: Node3D) -> void:
+	if body is CharacterBody3D and is_instance_valid(_gate_button):
+		_gate_button.visible = true
+
+func _on_gate_area_exited(body: Node3D) -> void:
+	if body is CharacterBody3D and is_instance_valid(_gate_button):
+		_gate_button.visible = false
+
+func _toggle_city_gate() -> void:
+	_set_city_gate_open(not _gate_open)
+
+func _set_city_gate_open(opened: bool) -> void:
+	_gate_open = opened
+	if not is_instance_valid(_gate_left_pivot) or not is_instance_valid(_gate_right_pivot):
+		return
+	if _gate_tween and _gate_tween.is_running():
+		_gate_tween.kill()
+	_gate_tween = create_tween().set_parallel(true)
+	var left_angle := -PI * 0.5 if opened else 0.0
+	var right_angle := PI * 0.5 if opened else 0.0
+	_gate_tween.tween_property(_gate_left_pivot, "rotation:y", left_angle, 1.25).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_gate_tween.tween_property(_gate_right_pivot, "rotation:y", right_angle, 1.25).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	if is_instance_valid(_gate_button):
+		_gate_button.text = "CLOSE GATE" if opened else "OPEN GATE"
 
 func _build_perimeter() -> void:
 	for i in range(SEGMENTS_PER_SIDE):
