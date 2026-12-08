@@ -1,12 +1,8 @@
 extends Node3D
 
-# City 3 uses the uploaded Quaternius castle-wall module as its actual perimeter.
-# The source GLB bounds are approximately 2.1m long x 0.94m high x 1.95m deep.
-# The instance scale turns each module into a large wall segment:
-# 10.5m long x 16.8m high x 4.28m thick.
-const WALL_SCENE: PackedScene = preload("res://Castle by Quaternius - opTOmcN3o9.glb")
-const PALACE_SCENE: PackedScene = preload("res://Palace by Poly by Google - f5wb0x6Qk3j.glb")
-
+# City 3: independent medieval settlement. The palace is a small edge-district
+# landmark, not the centre of the town. All building models come from the
+# uploaded Ultimate Fantasy RTS pack.
 const CITY_SIZE := 1000.0
 const WALL_LINE := 480.0
 const SEGMENT_LENGTH := 10.5
@@ -17,13 +13,33 @@ const SEGMENTS_PER_SIDE := 92
 const GATE_LEFT_INDEX := 45
 const GATE_RIGHT_INDEX := 46
 
-# The palace GLB bounds are about 29m x 22.7m x 38.9m.
-# Its lowest vertex is slightly below its origin, so lift it to sit on the city ground.
+const WALL_SCENE: PackedScene = preload("res://Castle by Quaternius - opTOmcN3o9.glb")
+const PALACE_SCENE: PackedScene = preload("res://Palace by Poly by Google - f5wb0x6Qk3j.glb")
 const PALACE_GROUND_OFFSET := 0.282
+
+const ASSET_ROOT := "res://Ultimate_Fantasy_City_Assets_Organized/"
+const HOUSE_A := "01_Residential/Houses_FirstAge_1_Level2.fbx"
+const HOUSE_B := "01_Residential/Houses_FirstAge_2_Level2.fbx"
+const HOUSE_C := "01_Residential/Houses_FirstAge_3_Level2.fbx"
+const HOUSE_D := "01_Residential/Houses_SecondAge_1_Level2.fbx"
+const TOWER_HOUSE := "01_Residential/TowerHouse_FirstAge.fbx"
+const MARKET_A := "02_Commercial_and_Civic/Market_FirstAge_Level2.fbx"
+const MARKET_B := "02_Commercial_and_Civic/Market_SecondAge_Level2.fbx"
+const TOWN_CENTER := "02_Commercial_and_Civic/TownCenter_SecondAge_Level1.fbx"
+const STORAGE := "02_Commercial_and_Civic/Storage_SecondAge_Level2.fbx"
+const BARRACKS := "03_Military/Barracks_SecondAge_Level2.fbx"
+const ARCHERY := "03_Military/Archery_SecondAge_Level2.fbx"
+const WATCHTOWER := "03_Military/WatchTower_SecondAge_Level2.fbx"
+const FARM := "04_Farms_and_Industry/Farm_SecondAge_Level2.fbx"
+const WINDMILL := "04_Farms_and_Industry/Windmill_SecondAge.fbx"
+const MINE := "04_Farms_and_Industry/Mine.fbx"
+const WALL_TOWER := "05_Fortifications/WallTowers_SecondAge.fbx"
 
 func _ready() -> void:
 	_build_ground()
-	_build_palace()
+	_build_roads_and_squares()
+	_build_city_districts()
+	_build_edge_palace()
 	_build_perimeter()
 
 func _build_ground() -> void:
@@ -33,7 +49,7 @@ func _build_ground() -> void:
 	plane.size = Vector2(CITY_SIZE, CITY_SIZE)
 	ground.mesh = plane
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.34, 0.36, 0.34)
+	mat.albedo_color = Color(0.27, 0.31, 0.27)
 	mat.roughness = 1.0
 	ground.material_override = mat
 	add_child(ground)
@@ -48,17 +64,93 @@ func _build_ground() -> void:
 	body.add_child(shape)
 	add_child(body)
 
-func _build_palace() -> void:
+func _add_road(name: String, at: Vector3, dimensions: Vector2, color: Color) -> void:
+	var road := MeshInstance3D.new()
+	road.name = name
+	var mesh := PlaneMesh.new()
+	mesh.size = dimensions
+	road.mesh = mesh
+	road.position = at
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = color
+	mat.roughness = 1.0
+	road.material_override = mat
+	add_child(road)
+
+func _build_roads_and_squares() -> void:
+	# Main east-west avenue preserves the existing City 3 player spawn at (-275, 0).
+	_add_road("MainStoneAvenue", Vector3(0, 0.012, 0), Vector2(850, 20), Color(0.34, 0.33, 0.30))
+	_add_road("NorthSouthAvenue", Vector3(0, 0.014, 0), Vector2(20, 820), Color(0.34, 0.33, 0.30))
+	_add_road("WestResidentialStreet", Vector3(-205, 0.016, 0), Vector2(14, 650), Color(0.38, 0.36, 0.32))
+	_add_road("EastResidentialStreet", Vector3(205, 0.016, 0), Vector2(14, 650), Color(0.38, 0.36, 0.32))
+	_add_road("NorthResidentialStreet", Vector3(0, 0.016, -205), Vector2(650, 14), Color(0.38, 0.36, 0.32))
+	_add_road("SouthResidentialStreet", Vector3(0, 0.016, 205), Vector2(650, 14), Color(0.38, 0.36, 0.32))
+	_add_road("MarketPlaza", Vector3(0, 0.025, 0), Vector2(92, 92), Color(0.46, 0.43, 0.36))
+	_add_road("MilitaryYard", Vector3(285, 0.02, 190), Vector2(100, 82), Color(0.39, 0.37, 0.33))
+	_add_road("FarmTrack", Vector3(-320, 0.018, 285), Vector2(230, 12), Color(0.40, 0.36, 0.29))
+
+func _build_city_districts() -> void:
+	# Civic and trading square, deliberately central to the town rather than the palace.
+	_add_asset(TOWN_CENTER, Vector3(0, 0, -58), 1.0, 0.0, "CivicTownCenter")
+	_add_asset(MARKET_A, Vector3(-62, 0, -12), 1.0, PI * 0.5, "WestMarket")
+	_add_asset(MARKET_B, Vector3(62, 0, 12), 1.0, -PI * 0.5, "EastMarket")
+	_add_asset(STORAGE, Vector3(105, 0, -85), 1.0, 0.0, "MarketStorage")
+
+	# Residential quarters: varied house silhouettes on both sides of the avenues.
+	var homes := [
+		[HOUSE_A, Vector3(-150, 0, -105), 0.0], [HOUSE_B, Vector3(-235, 0, -105), 0.0],
+		[HOUSE_C, Vector3(-150, 0, -175), PI], [HOUSE_D, Vector3(-235, 0, -175), PI],
+		[TOWER_HOUSE, Vector3(-145, 0, 105), 0.0], [HOUSE_B, Vector3(-235, 0, 105), 0.0],
+		[HOUSE_D, Vector3(-145, 0, 175), PI], [HOUSE_A, Vector3(-235, 0, 175), PI],
+		[HOUSE_C, Vector3(145, 0, -105), 0.0], [HOUSE_A, Vector3(235, 0, -105), 0.0],
+		[HOUSE_D, Vector3(145, 0, -175), PI], [TOWER_HOUSE, Vector3(235, 0, -175), PI],
+		[HOUSE_B, Vector3(145, 0, 105), 0.0], [HOUSE_C, Vector3(235, 0, 105), 0.0],
+		[HOUSE_A, Vector3(145, 0, 175), PI], [HOUSE_D, Vector3(235, 0, 175), PI],
+		[HOUSE_B, Vector3(-70, 0, -285), 0.0], [HOUSE_C, Vector3(25, 0, -285), 0.0],
+		[HOUSE_A, Vector3(115, 0, -285), 0.0], [HOUSE_D, Vector3(-70, 0, 285), PI],
+		[HOUSE_B, Vector3(25, 0, 285), PI], [HOUSE_C, Vector3(115, 0, 285), PI]
+	]
+	for i in range(homes.size()):
+		var entry: Array = homes[i]
+		_add_asset(String(entry[0]), entry[1], 1.0, float(entry[2]), "House_%02d" % i)
+
+	# Military quarter on the north-east side, separated from the market square.
+	_add_asset(BARRACKS, Vector3(285, 0, 145), 1.0, PI, "Barracks")
+	_add_asset(ARCHERY, Vector3(355, 0, 205), 1.0, PI, "ArcheryRange")
+	_add_asset(WATCHTOWER, Vector3(250, 0, 245), 1.0, 0.0, "MilitaryWatchtower")
+	_add_asset(WALL_TOWER, Vector3(385, 0, 120), 1.0, 0.0, "QuarterGateTower")
+
+	# Working outskirts: farms, mill and mine occupy the south-west edge.
+	_add_asset(FARM, Vector3(-350, 0, 300), 1.0, 0.0, "Farmstead")
+	_add_asset(FARM, Vector3(-245, 0, 350), 1.0, PI * 0.5, "OuterFarm")
+	_add_asset(WINDMILL, Vector3(-390, 0, 210), 1.0, 0.0, "Windmill")
+	_add_asset(MINE, Vector3(-405, 0, 365), 1.0, 0.0, "Mine")
+	_add_asset(STORAGE, Vector3(-285, 0, 255), 1.0, 0.0, "FarmStorage")
+
+func _add_asset(relative_path: String, at: Vector3, scale_factor: float, turn: float, node_name: String) -> void:
+	var packed := load(ASSET_ROOT + relative_path) as PackedScene
+	if packed == null:
+		push_warning("City 3 model could not be loaded: " + relative_path)
+		return
+	var instance := packed.instantiate() as Node3D
+	if instance == null:
+		push_warning("City 3 model root is not Node3D: " + relative_path)
+		return
+	instance.name = node_name
+	instance.position = at
+	instance.rotation.y = turn
+	instance.scale = Vector3.ONE * scale_factor
+	_add_no_shadow(instance)
+	add_child(instance)
+
+func _build_edge_palace() -> void:
+	# Palace is deliberately at the far south-east corner, away from the town centre.
 	var palace := PALACE_SCENE.instantiate() as Node3D
-	palace.name = "City3Palace"
-	palace.position = Vector3(0.0, PALACE_GROUND_OFFSET, 0.0)
-	palace.scale = Vector3(12.0, 12.0, 12.0)
+	palace.name = "City3Palace_EdgeDistrict"
+	palace.position = Vector3(365.0, PALACE_GROUND_OFFSET * 4.0, -365.0)
+	palace.scale = Vector3(4.0, 4.0, 4.0)
 	_add_no_shadow(palace)
 	add_child(palace)
-
-	# Generate static triangle-mesh collision from the imported palace geometry.
-	# This keeps the visible building and its collision aligned without adding
-	# a second, oversized box that would block the entrances.
 	_add_palace_collision(palace)
 
 func _add_palace_collision(node: Node) -> void:
@@ -68,17 +160,11 @@ func _add_palace_collision(node: Node) -> void:
 		_add_palace_collision(child)
 
 func _build_perimeter() -> void:
-	# Front and rear walls. Two front modules are deliberately omitted to
-	# leave a centered 21m-wide main entrance.
 	for i in range(SEGMENTS_PER_SIDE):
 		var offset := -WALL_LINE + SEGMENT_LENGTH * 0.5 + float(i) * SEGMENT_LENGTH
 		if i != GATE_LEFT_INDEX and i != GATE_RIGHT_INDEX:
 			_add_wall_segment(Vector3(offset, 0.0, -WALL_LINE), 0.0, "FrontWall_%02d" % i)
 		_add_wall_segment(Vector3(offset, 0.0, WALL_LINE), 0.0, "RearWall_%02d" % i)
-
-	# Left and right sides meet the front/rear ends without corner gaps.
-	for i in range(SEGMENTS_PER_SIDE):
-		var offset := -WALL_LINE + SEGMENT_LENGTH * 0.5 + float(i) * SEGMENT_LENGTH
 		_add_wall_segment(Vector3(-WALL_LINE, 0.0, offset), PI * 0.5, "LeftWall_%02d" % i)
 		_add_wall_segment(Vector3(WALL_LINE, 0.0, offset), PI * 0.5, "RightWall_%02d" % i)
 
@@ -91,8 +177,6 @@ func _add_wall_segment(at: Vector3, turn: float, node_name: String) -> void:
 	_add_no_shadow(visual)
 	add_child(visual)
 
-	# Use a simple, reliable box collider matching the enlarged wall module.
-	# A tiny overlap at the ends prevents hairline gaps between collision boxes.
 	var collider := StaticBody3D.new()
 	collider.name = node_name + "_Collision"
 	var collision := CollisionShape3D.new()
