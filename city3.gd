@@ -165,6 +165,21 @@ func _add_wall_collision(body: StaticBody3D, size: Vector3, at: Vector3) -> void
 	cs.position = at
 	body.add_child(cs)
 
+func _add_gable_panel(parent: Node3D, node_name: String, z_pos: float, material: Material) -> void:
+	var mesh := ArrayMesh.new()
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3(-5.0, 6.15, 0.0), Vector3(5.0, 6.15, 0.0), Vector3(0.0, 10.0, 0.0)])
+	arrays[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 2])
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var panel := MeshInstance3D.new()
+	panel.name = node_name
+	panel.mesh = mesh
+	panel.material_override = material
+	panel.position.z = z_pos
+	panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(panel)
+
 func _build_timber_house(at: Vector3, scale_factor: float, style: int) -> void:
 	var root := Node3D.new()
 	root.name = "CompleteHouse_%02d" % style
@@ -187,12 +202,14 @@ func _build_timber_house(at: Vector3, scale_factor: float, style: int) -> void:
 	_add_box(root, "RearWall", Vector3(w,h,t), Vector3(0,h*0.5,-d*0.5), plaster)
 	_add_box(root, "LeftWall", Vector3(t,h,d), Vector3(-w*0.5,h*0.5,0), plaster)
 	_add_box(root, "RightWall", Vector3(t,h,d), Vector3(w*0.5,h*0.5,0), plaster)
-	_add_box(root, "FrontWallLeft", Vector3(w*0.34,h,t), Vector3(-w*0.33,h*0.5,d*0.5), plaster)
-	_add_box(root, "FrontWallRight", Vector3(w*0.34,h,t), Vector3(w*0.33,h*0.5,d*0.5), plaster)
-	_add_box(root, "Door", Vector3(1.9,3.3,0.22), Vector3(0,1.65,d*0.5+0.18), dark)
-	_add_box(root, "DoorFrameTop", Vector3(2.35,0.28,0.35), Vector3(0,3.42,d*0.5+0.12), timber)
-	_add_box(root, "DoorFrameLeft", Vector3(0.22,3.5,0.35), Vector3(-1.05,1.75,d*0.5+0.12), timber)
-	_add_box(root, "DoorFrameRight", Vector3(0.22,3.5,0.35), Vector3(1.05,1.75,d*0.5+0.12), timber)
+	# Fit the front opening closely around a wider, taller door.
+	_add_box(root, "FrontWallLeft", Vector3(w*0.37,h,t), Vector3(-3.15,h*0.5,d*0.5), plaster)
+	_add_box(root, "FrontWallRight", Vector3(w*0.37,h,t), Vector3(3.15,h*0.5,d*0.5), plaster)
+	_add_box(root, "Door", Vector3(2.45,3.45,0.22), Vector3(0,1.725,d*0.5+0.18), dark)
+	_add_box(root, "DoorFrameTop", Vector3(2.95,0.32,0.42), Vector3(0,3.62,d*0.5+0.12), timber)
+	_add_box(root, "DoorFrameLeft", Vector3(0.25,3.7,0.42), Vector3(-1.35,1.85,d*0.5+0.12), timber)
+	_add_box(root, "DoorFrameRight", Vector3(0.25,3.7,0.42), Vector3(1.35,1.85,d*0.5+0.12), timber)
+	_add_box(root, "DoorThreshold", Vector3(2.9,0.18,1.0), Vector3(0,0.09,d*0.5+0.28), trim)
 	# Timber framing, window recesses and warm trim make the facades readable at player scale.
 	for x in [-4.45, 4.45]:
 		_add_box(root, "FrontTimberPost", Vector3(0.32,h+0.2,0.34), Vector3(x,h*0.5,d*0.5+0.08), timber)
@@ -203,6 +220,14 @@ func _build_timber_house(at: Vector3, scale_factor: float, style: int) -> void:
 		_add_box(root, "WindowMullion", Vector3(0.12,1.5,0.22), Vector3(x,3.55,d*0.5+0.24), timber)
 	for y in [0.45, 5.7]:
 		_add_box(root, "FacadeBeam", Vector3(w+0.3,0.28,0.42), Vector3(0,y,d*0.5+0.08), timber)
+	# Add matching side windows and trim so the elevations are not blank.
+	for z in [-3.5, 3.5]:
+		for side_sign in [-1.0, 1.0]:
+			_add_box(root, "SideWindow", Vector3(0.18,1.45,1.55), Vector3(side_sign*(w*0.5+0.12),3.55,z), glass)
+			_add_box(root, "SideWindowSill", Vector3(0.38,0.18,1.85), Vector3(side_sign*(w*0.5+0.2),2.72,z), trim)
+			_add_box(root, "SideWindowLintel", Vector3(0.38,0.18,1.85), Vector3(side_sign*(w*0.5+0.2),4.38,z), timber)
+			_add_box(root, "SideWindowMullion", Vector3(0.22,1.4,0.12), Vector3(side_sign*(w*0.5+0.2),3.55,z), timber)
+
 	# Pitched roof: two broad sloped panels plus triangular gable ends.
 	var roof_angle := atan(5.0 / 6.0)
 	var panel_length := 7.9
@@ -210,6 +235,11 @@ func _build_timber_house(at: Vector3, scale_factor: float, style: int) -> void:
 	left_roof.rotation.z = roof_angle
 	var right_roof := _add_box(root, "RightRoofSlope", Vector3(panel_length,0.48,d+1.0), Vector3(2.9,7.15,0), roof)
 	right_roof.rotation.z = -roof_angle
+	# Solid triangular gable infill closes the large holes below the roof slopes.
+	_add_gable_panel(root, "FrontGable", d*0.5-t*0.5, plaster)
+	_add_gable_panel(root, "RearGable", -d*0.5+t*0.5, plaster)
+	_add_box(root, "FrontGableBeamLeft", Vector3(0.24,4.2,0.3), Vector3(-2.45,8.1,d*0.5+0.06), timber).rotation.z = -roof_angle
+	_add_box(root, "FrontGableBeamRight", Vector3(0.24,4.2,0.3), Vector3(2.45,8.1,d*0.5+0.06), timber)
 	_add_box(root, "RoofRidge", Vector3(0.5,0.55,d+1.2), Vector3(0,9.65,0), timber)
 	_add_box(root, "Chimney", Vector3(0.9,2.8,0.9), Vector3(3.0,8.0,-3.2), plaster)
 	_add_box(root, "ChimneyCap", Vector3(1.2,0.25,1.2), Vector3(3.0,9.45,-3.2), timber)
