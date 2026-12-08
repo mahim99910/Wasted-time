@@ -18,6 +18,24 @@ const PALACE_SCENE: PackedScene = preload("res://Palace by Poly by Google - f5wb
 const PALACE_GROUND_OFFSET := 0.282
 
 const ASSET_ROOT := "res://Ultimate_Fantasy_City_Assets_Organized/"
+const CITY3_ASSET_BUNDLE := [
+	preload("res://Ultimate_Fantasy_City_Assets_Organized/01_Residential/Houses_FirstAge_1_Level2.fbx"),
+	preload("res://Ultimate_Fantasy_City_Assets_Organized/01_Residential/Houses_FirstAge_2_Level2.fbx"),
+	preload("res://Ultimate_Fantasy_City_Assets_Organized/01_Residential/Houses_FirstAge_3_Level2.fbx"),
+	preload("res://Ultimate_Fantasy_City_Assets_Organized/01_Residential/Houses_SecondAge_1_Level2.fbx"),
+	preload("res://Ultimate_Fantasy_City_Assets_Organized/01_Residential/TowerHouse_FirstAge.fbx"),
+	preload("res://Ultimate_Fantasy_City_Assets_Organized/02_Commercial_and_Civic/Market_FirstAge_Level2.fbx"),
+	preload("res://Ultimate_Fantasy_City_Assets_Organized/02_Commercial_and_Civic/Market_SecondAge_Level2.fbx"),
+	preload("res://Ultimate_Fantasy_City_Assets_Organized/02_Commercial_and_Civic/TownCenter_SecondAge_Level1.fbx"),
+	preload("res://Ultimate_Fantasy_City_Assets_Organized/02_Commercial_and_Civic/Storage_SecondAge_Level2.fbx"),
+	preload("res://Ultimate_Fantasy_City_Assets_Organized/03_Military/Barracks_SecondAge_Level2.fbx"),
+	preload("res://Ultimate_Fantasy_City_Assets_Organized/03_Military/Archery_SecondAge_Level2.fbx"),
+	preload("res://Ultimate_Fantasy_City_Assets_Organized/03_Military/WatchTower_SecondAge_Level2.fbx"),
+	preload("res://Ultimate_Fantasy_City_Assets_Organized/04_Farms_and_Industry/Farm_SecondAge_Level2.fbx"),
+	preload("res://Ultimate_Fantasy_City_Assets_Organized/04_Farms_and_Industry/Windmill_SecondAge.fbx"),
+	preload("res://Ultimate_Fantasy_City_Assets_Organized/04_Farms_and_Industry/Mine.fbx"),
+	preload("res://Ultimate_Fantasy_City_Assets_Organized/05_Fortifications/WallTowers_SecondAge.fbx")
+].size()
 const HOUSE_A := "01_Residential/Houses_FirstAge_1_Level2.fbx"
 const HOUSE_B := "01_Residential/Houses_FirstAge_2_Level2.fbx"
 const HOUSE_C := "01_Residential/Houses_FirstAge_3_Level2.fbx"
