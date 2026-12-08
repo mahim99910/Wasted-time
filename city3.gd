@@ -36,22 +36,22 @@ const CITY3_ASSET_BUNDLE := [
 	preload("res://Ultimate_Fantasy_City_Assets_Organized/04_Farms_and_Industry/Mine.fbx"),
 	preload("res://Ultimate_Fantasy_City_Assets_Organized/05_Fortifications/WallTowers_SecondAge.fbx")
 ]
-const HOUSE_A := "01_Residential/Houses_FirstAge_1_Level2.fbx"
-const HOUSE_B := "01_Residential/Houses_FirstAge_2_Level2.fbx"
-const HOUSE_C := "01_Residential/Houses_FirstAge_3_Level2.fbx"
-const HOUSE_D := "01_Residential/Houses_SecondAge_1_Level2.fbx"
-const TOWER_HOUSE := "01_Residential/TowerHouse_FirstAge.fbx"
-const MARKET_A := "02_Commercial_and_Civic/Market_FirstAge_Level2.fbx"
-const MARKET_B := "02_Commercial_and_Civic/Market_SecondAge_Level2.fbx"
-const TOWN_CENTER := "02_Commercial_and_Civic/TownCenter_SecondAge_Level1.fbx"
-const STORAGE := "02_Commercial_and_Civic/Storage_SecondAge_Level2.fbx"
-const BARRACKS := "03_Military/Barracks_SecondAge_Level2.fbx"
-const ARCHERY := "03_Military/Archery_SecondAge_Level2.fbx"
-const WATCHTOWER := "03_Military/WatchTower_SecondAge_Level2.fbx"
-const FARM := "04_Farms_and_Industry/Farm_SecondAge_Level2.fbx"
-const WINDMILL := "04_Farms_and_Industry/Windmill_SecondAge.fbx"
-const MINE := "04_Farms_and_Industry/Mine.fbx"
-const WALL_TOWER := "05_Fortifications/WallTowers_SecondAge.fbx"
+const HOUSE_A: PackedScene = preload("res://Ultimate_Fantasy_City_Assets_Organized/01_Residential/Houses_FirstAge_1_Level2.fbx")
+const HOUSE_B: PackedScene = preload("res://Ultimate_Fantasy_City_Assets_Organized/01_Residential/Houses_FirstAge_2_Level2.fbx")
+const HOUSE_C: PackedScene = preload("res://Ultimate_Fantasy_City_Assets_Organized/01_Residential/Houses_FirstAge_3_Level2.fbx")
+const HOUSE_D: PackedScene = preload("res://Ultimate_Fantasy_City_Assets_Organized/01_Residential/Houses_SecondAge_1_Level2.fbx")
+const TOWER_HOUSE: PackedScene = preload("res://Ultimate_Fantasy_City_Assets_Organized/01_Residential/TowerHouse_FirstAge.fbx")
+const MARKET_A: PackedScene = preload("res://Ultimate_Fantasy_City_Assets_Organized/02_Commercial_and_Civic/Market_FirstAge_Level2.fbx")
+const MARKET_B: PackedScene = preload("res://Ultimate_Fantasy_City_Assets_Organized/02_Commercial_and_Civic/Market_SecondAge_Level2.fbx")
+const TOWN_CENTER: PackedScene = preload("res://Ultimate_Fantasy_City_Assets_Organized/02_Commercial_and_Civic/TownCenter_SecondAge_Level1.fbx")
+const STORAGE: PackedScene = preload("res://Ultimate_Fantasy_City_Assets_Organized/02_Commercial_and_Civic/Storage_SecondAge_Level2.fbx")
+const BARRACKS: PackedScene = preload("res://Ultimate_Fantasy_City_Assets_Organized/03_Military/Barracks_SecondAge_Level2.fbx")
+const ARCHERY: PackedScene = preload("res://Ultimate_Fantasy_City_Assets_Organized/03_Military/Archery_SecondAge_Level2.fbx")
+const WATCHTOWER: PackedScene = preload("res://Ultimate_Fantasy_City_Assets_Organized/03_Military/WatchTower_SecondAge_Level2.fbx")
+const FARM: PackedScene = preload("res://Ultimate_Fantasy_City_Assets_Organized/04_Farms_and_Industry/Farm_SecondAge_Level2.fbx")
+const WINDMILL: PackedScene = preload("res://Ultimate_Fantasy_City_Assets_Organized/04_Farms_and_Industry/Windmill_SecondAge.fbx")
+const MINE: PackedScene = preload("res://Ultimate_Fantasy_City_Assets_Organized/04_Farms_and_Industry/Mine.fbx")
+const WALL_TOWER: PackedScene = preload("res://Ultimate_Fantasy_City_Assets_Organized/05_Fortifications/WallTowers_SecondAge.fbx")
 
 func _ready() -> void:
 	_build_ground()
@@ -109,10 +109,10 @@ func _build_roads_and_squares() -> void:
 
 func _build_city_districts() -> void:
 	# Civic and trading square, deliberately central to the town rather than the palace.
-	_add_asset(TOWN_CENTER, Vector3(0, 0, -58), 1.0, 0.0, "CivicTownCenter")
-	_add_asset(MARKET_A, Vector3(-62, 0, -12), 1.0, PI * 0.5, "WestMarket")
-	_add_asset(MARKET_B, Vector3(62, 0, 12), 1.0, -PI * 0.5, "EastMarket")
-	_add_asset(STORAGE, Vector3(105, 0, -85), 1.0, 0.0, "MarketStorage")
+	_add_asset(TOWN_CENTER, Vector3(0, 0, -58), 4.5, 0.0, "CivicTownCenter")
+	_add_asset(MARKET_A, Vector3(-62, 0, -12), 3.5, PI * 0.5, "WestMarket")
+	_add_asset(MARKET_B, Vector3(62, 0, 12), 3.5, -PI * 0.5, "EastMarket")
+	_add_asset(STORAGE, Vector3(105, 0, -85), 3.0, 0.0, "MarketStorage")
 
 	# Residential quarters: varied house silhouettes on both sides of the avenues.
 	var homes := [
@@ -130,25 +130,24 @@ func _build_city_districts() -> void:
 	]
 	for i in range(homes.size()):
 		var entry: Array = homes[i]
-		_add_asset(String(entry[0]), entry[1], 1.0, float(entry[2]), "House_%02d" % i)
+		_add_asset(entry[0] as PackedScene, entry[1], 3.5, float(entry[2]), "House_%02d" % i)
 
 	# Military quarter on the north-east side, separated from the market square.
-	_add_asset(BARRACKS, Vector3(285, 0, 145), 1.0, PI, "Barracks")
-	_add_asset(ARCHERY, Vector3(355, 0, 205), 1.0, PI, "ArcheryRange")
-	_add_asset(WATCHTOWER, Vector3(250, 0, 245), 1.0, 0.0, "MilitaryWatchtower")
-	_add_asset(WALL_TOWER, Vector3(385, 0, 120), 1.0, 0.0, "QuarterGateTower")
+	_add_asset(BARRACKS, Vector3(285, 0, 145), 4.0, PI, "Barracks")
+	_add_asset(ARCHERY, Vector3(355, 0, 205), 3.5, PI, "ArcheryRange")
+	_add_asset(WATCHTOWER, Vector3(250, 0, 245), 3.5, 0.0, "MilitaryWatchtower")
+	_add_asset(WALL_TOWER, Vector3(385, 0, 120), 3.0, 0.0, "QuarterGateTower")
 
 	# Working outskirts: farms, mill and mine occupy the south-west edge.
-	_add_asset(FARM, Vector3(-350, 0, 300), 1.0, 0.0, "Farmstead")
-	_add_asset(FARM, Vector3(-245, 0, 350), 1.0, PI * 0.5, "OuterFarm")
-	_add_asset(WINDMILL, Vector3(-390, 0, 210), 1.0, 0.0, "Windmill")
-	_add_asset(MINE, Vector3(-405, 0, 365), 1.0, 0.0, "Mine")
-	_add_asset(STORAGE, Vector3(-285, 0, 255), 1.0, 0.0, "FarmStorage")
+	_add_asset(FARM, Vector3(-350, 0, 300), 3.5, 0.0, "Farmstead")
+	_add_asset(FARM, Vector3(-245, 0, 350), 3.5, PI * 0.5, "OuterFarm")
+	_add_asset(WINDMILL, Vector3(-390, 0, 210), 3.5, 0.0, "Windmill")
+	_add_asset(MINE, Vector3(-405, 0, 365), 3.5, 0.0, "Mine")
+	_add_asset(STORAGE, Vector3(-285, 0, 255), 3.0, 0.0, "FarmStorage")
 
-func _add_asset(relative_path: String, at: Vector3, scale_factor: float, turn: float, node_name: String) -> void:
-	var packed := load(ASSET_ROOT + relative_path) as PackedScene
+func _add_asset(packed: PackedScene, at: Vector3, scale_factor: float, turn: float, node_name: String) -> void:
 	if packed == null:
-		push_warning("City 3 model could not be loaded: " + relative_path)
+		push_warning("City 3 model resource is missing: " + node_name)
 		return
 	var instance := packed.instantiate() as Node3D
 	if instance == null:
