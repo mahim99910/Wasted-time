@@ -6,7 +6,7 @@ on:
     paths:
       - 'export_presets.cfg'
       - '.github/workflows/android-apk.yml'
-      - '**.gd'\n      - 'city3.gd'
+      - '**.gd'
       - '**.tscn'
       - 'project.godot'
       - 'icon.svg'
@@ -28,7 +28,7 @@ jobs:
         run: |
           unzip -q Ultimate_Fantasy_City_Assets_Organized.zip -d .
           test -d Ultimate_Fantasy_City_Assets_Organized/01_Residential
-          find Ultimate_Fantasy_City_Assets_Organized -name '*.fbx' | wc -l
+          test "$(find Ultimate_Fantasy_City_Assets_Organized -name '*.fbx' | wc -l)" -ge 100
 
       - name: Prepare Godot export templates and settings
         run: |
@@ -41,8 +41,7 @@ jobs:
         run: |
           godot --headless --editor --path . --quit > import.log 2>&1
           cat import.log
-          if grep -E 'SCRIPT ERROR:|ERROR: Failed to load script' import.log; then
-            echo "Godot reported script errors during import."
+          if grep -E 'SCRIPT ERROR:|ERROR: Failed to load script|Parse Error' import.log; then
             exit 1
           fi
 
@@ -50,8 +49,7 @@ jobs:
         run: |
           godot --headless --path . --quit-after 3 > runtime.log 2>&1
           cat runtime.log
-          if grep -E 'SCRIPT ERROR:|ERROR: Failed to load script|Invalid call|Invalid get index' runtime.log; then
-            echo "Godot reported script errors while starting the main scene."
+          if grep -E 'SCRIPT ERROR:|ERROR: Failed to load script|Invalid call|Invalid get index|Parse Error' runtime.log; then
             exit 1
           fi
 
@@ -67,4 +65,3 @@ jobs:
           path: build/WastedTime.apk
           if-no-files-found: error
           retention-days: 14
-# Trigger a fresh build for the City 3 front-entrance spawn correction.
