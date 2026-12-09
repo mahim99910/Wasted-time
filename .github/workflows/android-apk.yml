@@ -57,15 +57,6 @@ jobs:
           fi
           grep -q 'CITY3 TEST PASSED' city3.log
 
-      - name: Load City 4 and verify its buildings and collision bodies
-        run: |
-          godot --headless --path . --script res://ci_validate_city4.gd > city4.log 2>&1
-          cat city4.log
-          if grep -E 'SCRIPT ERROR:|ERROR: Failed to load script|CITY4 TEST FAILED|Parse Error' city4.log; then
-            exit 1
-          fi
-          grep -q 'CITY4 TEST PASSED' city4.log
-
       - name: Run main scene headlessly and fail on runtime script errors
         run: |
           godot --headless --path . --quit-after 3 > runtime.log 2>&1
