@@ -57,6 +57,7 @@ func _ready() -> void:
 	_build_ground()
 	_build_roads_and_squares()
 	_build_city_districts()
+	_build_street_details()
 	_build_edge_palace()
 	_build_perimeter()
 	_build_interactive_gate()
@@ -161,6 +162,131 @@ func _build_city_districts() -> void:
 		var house_scale := 1.75 + float(i % 3) * 0.08
 		_build_timber_house(homes[i], house_scale, i % 4)
 		(get_child(get_child_count() - 1) as Node3D).name = "House_%02d" % i
+
+func _build_street_details() -> void:
+	# Low-cost decorative street furniture: no real-time lights or particles.
+	# Lamps sit just outside the main road edges and avoid the cross-street junctions.
+	for z in [-360.0, -300.0, -120.0, 120.0, 300.0, 360.0]:
+		_build_street_lamp(Vector3(-13.0, 0.0, z), "WestAvenueLamp")
+		_build_street_lamp(Vector3(13.0, 0.0, z), "EastAvenueLamp")
+	for x in [-360.0, -300.0, -120.0, 120.0, 300.0, 360.0]:
+		_build_street_lamp(Vector3(x, 0.0, -13.0), "NorthAvenueLamp")
+		_build_street_lamp(Vector3(x, 0.0, 13.0), "SouthAvenueLamp")
+
+	# A stone well gives the market square a clear focal point without
+	# blocking the stall rows or the main walking routes.
+	_build_market_well(Vector3(50.0, 0.0, 80.0))
+	_build_district_sign(Vector3(-230.0, 0.0, -20.0), "RESIDENTIAL")
+	_build_district_sign(Vector3(30.0, 0.0, 30.0), "MARKET")
+	_build_district_sign(Vector3(300.0, 0.0, 235.0), "GARRISON")
+	_build_district_sign(Vector3(-300.0, 0.0, 245.0), "FARMLANDS")
+
+
+func _build_street_lamp(at: Vector3, node_name: String) -> void:
+	var root := Node3D.new()
+	root.name = node_name
+	root.position = at
+	add_child(root)
+	var iron := _mat(Color(0.12, 0.14, 0.16))
+	var brass := _mat(Color(0.62, 0.43, 0.19))
+	var glow := _mat(Color(1.0, 0.67, 0.25), 0.45)
+	glow.emission_enabled = true
+	glow.emission = Color(1.0, 0.42, 0.12)
+	glow.emission_energy_multiplier = 1.15
+
+	var pole := MeshInstance3D.new()
+	pole.name = "IronLampPost"
+	var pole_mesh := CylinderMesh.new()
+	pole_mesh.top_radius = 0.16
+	pole_mesh.bottom_radius = 0.24
+	pole_mesh.height = 5.4
+	pole.mesh = pole_mesh
+	pole.material_override = iron
+	pole.position.y = 2.7
+	root.add_child(pole)
+	_add_box(root, "LampBase", Vector3(0.8, 0.25, 0.8), Vector3(0.0, 0.16, 0.0), brass)
+	_add_box(root, "LanternFrame", Vector3(1.0, 1.0, 1.0), Vector3(0.0, 5.65, 0.0), iron)
+	_add_box(root, "LanternGlass", Vector3(0.66, 0.68, 0.66), Vector3(0.0, 5.65, 0.0), glow)
+	_add_box(root, "LanternCap", Vector3(1.25, 0.18, 1.25), Vector3(0.0, 6.24, 0.0), brass)
+	var body := StaticBody3D.new()
+	body.name = "LampCollision"
+	var shape := CollisionShape3D.new()
+	var cylinder := CylinderShape3D.new()
+	cylinder.radius = 0.28
+	cylinder.height = 5.5
+	shape.shape = cylinder
+	shape.position.y = 2.75
+	body.add_child(shape)
+	root.add_child(body)
+
+
+func _build_market_well(at: Vector3) -> void:
+	var root := Node3D.new()
+	root.name = "MarketStoneWell"
+	root.position = at
+	add_child(root)
+	var stone := _mat(Color(0.48, 0.45, 0.39))
+	var water := _mat(Color(0.12, 0.31, 0.38), 0.22)
+	var base := MeshInstance3D.new()
+	base.name = "StoneWellRim"
+	var rim_mesh := CylinderMesh.new()
+	rim_mesh.top_radius = 3.8
+	rim_mesh.bottom_radius = 4.2
+	rim_mesh.height = 1.25
+	base.mesh = rim_mesh
+	base.material_override = stone
+	base.position.y = 0.625
+	root.add_child(base)
+	var water_surface := MeshInstance3D.new()
+	water_surface.name = "WellWater"
+	var water_mesh := CylinderMesh.new()
+	water_mesh.top_radius = 3.25
+	water_mesh.bottom_radius = 3.25
+	water_mesh.height = 0.08
+	water_surface.mesh = water_mesh
+	water_surface.material_override = water
+	water_surface.position.y = 1.12
+	root.add_child(water_surface)
+	var body := StaticBody3D.new()
+	body.name = "WellCollision"
+	var collision := CollisionShape3D.new()
+	var shape := CylinderShape3D.new()
+	shape.radius = 4.0
+	shape.height = 1.25
+	collision.shape = shape
+	collision.position.y = 0.625
+	body.add_child(collision)
+	root.add_child(body)
+
+
+func _build_district_sign(at: Vector3, label_text: String) -> void:
+	var root := Node3D.new()
+	root.name = "DistrictSign_" + label_text.to_lower()
+	root.position = at
+	add_child(root)
+	var wood := _mat(Color(0.25, 0.14, 0.075))
+	var lettering := _mat(Color(0.88, 0.72, 0.43))
+	_add_box(root, "SignPost", Vector3(0.35, 3.6, 0.35), Vector3(0.0, 1.8, 0.0), wood)
+	_add_box(root, "SignBoard", Vector3(5.8, 1.45, 0.28), Vector3(0.0, 3.45, 0.0), wood)
+	var label := Label3D.new()
+	label.name = "DistrictName"
+	label.text = label_text
+	label.font_size = 48
+	label.pixel_size = 0.012
+	label.modulate = Color(0.96, 0.83, 0.58)
+	label.position = Vector3(0.0, 3.45, 0.17)
+	label.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+	root.add_child(label)
+	var body := StaticBody3D.new()
+	body.name = "SignCollision"
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(0.5, 3.6, 0.5)
+	collision.shape = shape
+	collision.position.y = 1.8
+	body.add_child(collision)
+	root.add_child(body)
+
 
 func _mat(color: Color, roughness: float = 1.0) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
