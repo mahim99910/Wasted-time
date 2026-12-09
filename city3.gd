@@ -111,47 +111,56 @@ func _add_road(name: String, at: Vector3, dimensions: Vector2, color: Color) -> 
 	add_child(road)
 
 func _build_roads_and_squares() -> void:
-	# Main east-west avenue preserves the existing City 3 player spawn at (-275, 0).
-	_add_road("MainStoneAvenue", Vector3(0, 0.012, 0), Vector2(850, 20), Color(0.34, 0.33, 0.30))
-	_add_road("NorthSouthAvenue", Vector3(0, 0.014, 0), Vector2(20, 820), Color(0.34, 0.33, 0.30))
-	_add_road("WestResidentialStreet", Vector3(-205, 0.016, 0), Vector2(14, 650), Color(0.38, 0.36, 0.32))
-	_add_road("EastResidentialStreet", Vector3(205, 0.016, 0), Vector2(14, 650), Color(0.38, 0.36, 0.32))
-	_add_road("NorthResidentialStreet", Vector3(0, 0.016, -205), Vector2(650, 14), Color(0.38, 0.36, 0.32))
-	_add_road("SouthResidentialStreet", Vector3(0, 0.016, 205), Vector2(650, 14), Color(0.38, 0.36, 0.32))
-	_add_road("MarketPlaza", Vector3(0, 0.025, 0), Vector2(92, 92), Color(0.46, 0.43, 0.36))
-	_add_road("MilitaryYard", Vector3(285, 0.02, 190), Vector2(100, 82), Color(0.39, 0.37, 0.33))
-	_add_road("FarmTrack", Vector3(-320, 0.018, 285), Vector2(230, 12), Color(0.40, 0.36, 0.29))
-	_add_road("SpawnResidentialLane", Vector3(-275, 0.018, 0), Vector2(14, 280), Color(0.38, 0.36, 0.32))
-	_add_road("SpawnCrossStreet", Vector3(-275, 0.019, 0), Vector2(190, 14), Color(0.38, 0.36, 0.32))
+	# Continuous avenues and secondary streets form a readable grid. Buildings
+	# are placed only in the blocks between these road corridors.
+	_add_road("MainEastWestAvenue", Vector3(0, 0.012, 0), Vector2(920, 20), Color(0.34, 0.33, 0.30))
+	_add_road("MainNorthSouthAvenue", Vector3(0, 0.014, 0), Vector2(20, 920), Color(0.34, 0.33, 0.30))
+	_add_road("WestResidentialStreet", Vector3(-205, 0.016, 0), Vector2(14, 920), Color(0.38, 0.36, 0.32))
+	_add_road("EastResidentialStreet", Vector3(205, 0.016, 0), Vector2(14, 920), Color(0.38, 0.36, 0.32))
+	_add_road("NorthResidentialStreet", Vector3(0, 0.016, -205), Vector2(920, 14), Color(0.38, 0.36, 0.32))
+	_add_road("SouthResidentialStreet", Vector3(0, 0.016, 205), Vector2(920, 14), Color(0.38, 0.36, 0.32))
+	# The spawn-side lane connects the existing player start to the avenue.
+	_add_road("SpawnResidentialLane", Vector3(-275, 0.018, 0), Vector2(14, 920), Color(0.38, 0.36, 0.32))
+	_add_road("MarketPlaza", Vector3(85, 0.025, 80), Vector2(72, 72), Color(0.46, 0.43, 0.36))
+	_add_road("MilitaryYard", Vector3(330, 0.02, 300), Vector2(100, 82), Color(0.39, 0.37, 0.33))
+	_add_road("FarmTrack", Vector3(-365, 0.018, 330), Vector2(180, 12), Color(0.40, 0.36, 0.29))
 
 func _build_city_districts() -> void:
-	# The player enters directly into a lived-in residential quarter.
-	# Buildings are deliberately scaled against the 1.8 m player capsule.
-	_build_town_hall(Vector3(-270, 0, -170), 2.15)
-	_build_market(Vector3(-205, 0, -42), 1.8)
-	_build_market(Vector3(-205, 0, 28), 1.8)
-	_build_town_hall(Vector3(55, 0, -82), 2.35)
-	_build_barracks(Vector3(270, 0, 125))
-	_build_watch_post(Vector3(315, 0, 205))
-	_build_farmstead(Vector3(-365, 0, 245))
-	_build_windmill(Vector3(-405, 0, 335))
-	_build_storage_shed(Vector3(-280, 0, 280))
+	# Each building is assigned to a plot set back from the road edges.
+	# Plot spacing leaves walking access around the buildings and preserves
+	# the existing player spawn at (-275, 0, 0).
+	_build_town_hall(Vector3(85, 0, -95), 2.15)
+	_build_market(Vector3(105, 0, 105), 1.8)
+	_build_market(Vector3(105, 0, 35), 1.8)
+	_build_town_hall(Vector3(-350, 0, -315), 2.0)
+	_build_barracks(Vector3(335, 0, 285))
+	_build_watch_post(Vector3(405, 0, 345))
+	_build_farmstead(Vector3(-365, 0, 270))
+	_build_windmill(Vector3(-420, 0, 385))
+	_build_storage_shed(Vector3(-330, 0, 365))
 	var homes := [
-		# Immediate neighbourhood around the existing spawn (-275, 0, 0).
-		Vector3(-335, 0, -42), Vector3(-275, 0, -58), Vector3(-215, 0, -72),
-		Vector3(-350, 0, 42), Vector3(-285, 0, 72), Vector3(-220, 0, 65),
-		Vector3(-345, 0, -125), Vector3(-205, 0, -145),
-		# Inner residential blocks surrounding the market and civic square.
-		Vector3(-120, 0, -155), Vector3(-45, 0, -165), Vector3(35, 0, -165),
-		Vector3(125, 0, -165), Vector3(195, 0, -85), Vector3(-120, 0, 95),
-		Vector3(-45, 0, 145), Vector3(35, 0, 145), Vector3(125, 0, 175),
-		Vector3(205, 0, 45), Vector3(-345, 0, 145), Vector3(-275, 0, 205),
-		Vector3(-175, 0, 220), Vector3(215, 0, 220), Vector3(135, 0, 260)
+		# West residential plots around the spawn lane; none sit on the lane.
+		Vector3(-355, 0, -105), Vector3(-355, 0, -165),
+		Vector3(-355, 0, 75), Vector3(-355, 0, 145),
+		Vector3(-355, 0, 215),
+		# North-west inner block, set between the west and central streets.
+		Vector3(-125, 0, -285), Vector3(-65, 0, -285),
+		Vector3(-125, 0, -345), Vector3(-65, 0, -345),
+		# North-east residential plots.
+		Vector3(70, 0, -285), Vector3(140, 0, -285),
+		Vector3(70, 0, -350), Vector3(140, 0, -350),
+		Vector3(280, 0, -125), Vector3(350, 0, -125),
+		# South-east residential plots, clear of the military compound.
+		Vector3(70, 0, 285), Vector3(140, 0, 285),
+		Vector3(70, 0, 365), Vector3(145, 0, 365),
+		Vector3(275, 0, 115), Vector3(350, 0, 115),
+		# South-west plots near, but not on, the farm access track.
+		Vector3(-125, 0, 285), Vector3(-65, 0, 285)
 	]
 	for i in range(homes.size()):
-		var house_scale := 1.75 + float(i % 3) * 0.12
+		var house_scale := 1.55 + float(i % 3) * 0.08
 		_build_timber_house(homes[i], house_scale, i % 4)
-		(get_child(get_child_count() - 1) as Node3D).name = "House_%02d" % i
+		(get_child(get_child_count() - 1) as Node3D).name = "ResidentialPlot_House_%02d" % i
 
 func _mat(color: Color, roughness: float = 1.0) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
