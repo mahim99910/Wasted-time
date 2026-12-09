@@ -5,6 +5,7 @@ const CITY_SCRIPT: Script = preload("res://city.gd")
 const PLAYER_SCRIPT: Script = preload("res://player.gd")
 const CITY2_SCENE: PackedScene = preload("res://city2.tscn")
 const CITY3_SCENE: PackedScene = preload("res://city3.tscn")
+const CITY4_SCENE: PackedScene = preload("res://city4.tscn")
 # Day/night cycle, sky, sun, moon and stars. Spawns the city and the player.
 
 const DAY_LENGTH := 360.0   # real seconds for one full 24h day
@@ -31,6 +32,7 @@ var star_mat: StandardMaterial3D
 var city: Node3D
 var city2: Node3D
 var city3: Node3D
+var city4: Node3D
 var city_select_layer: CanvasLayer
 var player: CharacterBody3D
 var hud: Control
@@ -314,6 +316,9 @@ func _show_city_selection() -> void:
 	var c3 := _make_menu_button("CITY 3  ·  CASTLE WALLS", true)
 	c3.pressed.connect(_select_city3)
 	col.add_child(c3)
+	var c4 := _make_menu_button("CITY 4  ·  WALLED TOWN", true)
+	c4.pressed.connect(_select_city4)
+	col.add_child(c4)
 	var back := _make_menu_button("BACK TO GAME" if return_to_city_after_selection else "BACK", false)
 	back.pressed.connect(_resume_city if return_to_city_after_selection else _back_to_title)
 	col.add_child(back)
@@ -325,6 +330,7 @@ func _back_to_title() -> void:
 
 func _select_city1() -> void:
 	player.collision_mask = 1
+	_hide_city4()
 	if is_instance_valid(city_select_layer):
 		city_select_layer.queue_free()
 	if is_instance_valid(city2):
@@ -346,6 +352,7 @@ func _select_city1() -> void:
 
 func _select_city2() -> void:
 	player.collision_mask = 1
+	_hide_city4()
 	if is_instance_valid(city_select_layer):
 		city_select_layer.queue_free()
 	city.visible = false
@@ -373,6 +380,7 @@ func _select_city2() -> void:
 
 func _select_city3() -> void:
 	player.collision_mask = 1
+	_hide_city4()
 	if is_instance_valid(city_select_layer):
 		city_select_layer.queue_free()
 	city.visible = false
@@ -397,10 +405,52 @@ func _select_city3() -> void:
 	# City 3 uses the GLB wall modules without real-time shadows for mobile performance.
 	sun.shadow_enabled = false
 
+func _city4_spawn_z() -> float:
+	if is_instance_valid(city4) and city4.has_method("spawn_z"):
+		return float(city4.call("spawn_z"))
+	return 526.32
+
+func _hide_city4() -> void:
+	if is_instance_valid(city4):
+		city4.visible = false
+		city4.process_mode = Node.PROCESS_MODE_DISABLED
+
+func _select_city4() -> void:
+	player.collision_mask = 1
+	if is_instance_valid(city_select_layer):
+		city_select_layer.queue_free()
+	city.visible = false
+	city.process_mode = Node.PROCESS_MODE_DISABLED
+	if is_instance_valid(city2):
+		city2.visible = false
+		city2.process_mode = Node.PROCESS_MODE_DISABLED
+	if is_instance_valid(city3):
+		city3.visible = false
+		city3.process_mode = Node.PROCESS_MODE_DISABLED
+	if not is_instance_valid(city4):
+		city4 = CITY4_SCENE.instantiate() as Node3D
+		add_child(city4)
+	else:
+		city4.visible = true
+		city4.process_mode = Node.PROCESS_MODE_INHERIT
+	player.position = Vector3(0.0, 1.0, _city4_spawn_z())
+	player.velocity = Vector3.ZERO
+	player.yaw = 0.0
+	player.set_process_input(true)
+	player.set_physics_process(true)
+	player.hud.visible = true
+	city_menu_button.visible = true
+	return_to_city_after_selection = false
+	sun.shadow_enabled = false
+
 func _recover_player(target_player: CharacterBody3D) -> void:
 	if not is_instance_valid(target_player):
 		return
-	if is_instance_valid(city2) and city2.visible:
+	if is_instance_valid(city4) and city4.visible:
+		target_player.global_position = Vector3(0.0, 1.0, _city4_spawn_z())
+		target_player.yaw = 0.0
+		target_player.velocity = Vector3.ZERO
+	elif is_instance_valid(city2) and city2.visible:
 		target_player.global_position = Vector3(0.0, 1.0, 43.0)
 		target_player.velocity = Vector3.ZERO
 	elif is_instance_valid(city3) and city3.visible:
