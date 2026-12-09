@@ -158,9 +158,9 @@ func _build_city_districts() -> void:
 		Vector3(-125, 0, 285), Vector3(-65, 0, 285)
 	]
 	for i in range(homes.size()):
-		var house_scale := 1.55 + float(i % 3) * 0.08
+		var house_scale := 1.75 + float(i % 3) * 0.08
 		_build_timber_house(homes[i], house_scale, i % 4)
-		(get_child(get_child_count() - 1) as Node3D).name = "ResidentialPlot_House_%02d" % i
+		(get_child(get_child_count() - 1) as Node3D).name = "House_%02d" % i
 
 func _mat(color: Color, roughness: float = 1.0) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
