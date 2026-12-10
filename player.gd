@@ -214,108 +214,46 @@ func _mesh(mesh: Mesh, color: Color, pos: Vector3, metallic := 0.0) -> void:
 	mi.position = pos
 	model.add_child(mi)
 
-func _mesh_rotated(mesh: Mesh, color: Color, pos: Vector3, rot: Vector3) -> void:
-	_mesh(mesh, color, pos)
-	model.get_child(model.get_child_count() - 1).rotation = rot
-
 func _build_placeholder() -> void:
-	# Simple low-poly everyday outfit. The existing player controller and
-	# collision capsule are intentionally left unchanged.
-	var shirt_color := Color(0.18, 0.36, 0.52)
-	var pants_color := Color(0.16, 0.18, 0.22)
-	var shoe_color := Color(0.12, 0.13, 0.15)
-	var skin_color := Color(0.78, 0.59, 0.47)
-	var hair_color := Color(0.12, 0.075, 0.045)
-	var eye_color := Color(0.035, 0.025, 0.02)
+	var coat := CylinderMesh.new()
+	coat.top_radius = 0.28
+	coat.bottom_radius = 0.5
+	coat.height = 1.3
+	_mesh(coat, BLACK, Vector3(0, 0.75, 0))
 
-	# Shoes
-	var shoe := BoxMesh.new()
-	shoe.size = Vector3(0.19, 0.11, 0.31)
-	_mesh(shoe, shoe_color, Vector3(-0.13, 0.085, -0.045))
-	_mesh(shoe, shoe_color, Vector3(0.13, 0.085, -0.045))
-
-	# Slim trousers and two clearly separated legs
-	var leg := CylinderMesh.new()
-	leg.top_radius = 0.085
-	leg.bottom_radius = 0.105
-	leg.height = 0.73
-	leg.radial_segments = 7
-	_mesh(leg, pants_color, Vector3(-0.13, 0.49, 0.015))
-	_mesh(leg, pants_color, Vector3(0.13, 0.49, 0.015))
-
-	# Plain casual shirt and shoulders
-	var torso := CylinderMesh.new()
-	torso.top_radius = 0.205
-	torso.bottom_radius = 0.255
-	torso.height = 0.66
-	torso.radial_segments = 8
-	_mesh(torso, shirt_color, Vector3(0, 1.23, 0))
 	var shoulders := SphereMesh.new()
-	shoulders.radius = 0.255
-	shoulders.height = 0.30
-	shoulders.radial_segments = 8
-	shoulders.rings = 4
-	_mesh(shoulders, shirt_color, Vector3(0, 1.49, 0))
+	shoulders.radius = 0.3
+	shoulders.height = 0.5
+	_mesh(shoulders, BLACK, Vector3(0, 1.35, 0))
 
-	# Short sleeves, forearms and hands
-	var sleeve := CylinderMesh.new()
-	sleeve.top_radius = 0.085
-	sleeve.bottom_radius = 0.09
-	sleeve.height = 0.28
-	sleeve.radial_segments = 7
-	_mesh_rotated(sleeve, shirt_color, Vector3(-0.285, 1.36, 0), Vector3(0, 0, -0.16))
-	_mesh_rotated(sleeve, shirt_color, Vector3(0.285, 1.36, 0), Vector3(0, 0, 0.16))
-	var forearm := CylinderMesh.new()
-	forearm.top_radius = 0.065
-	forearm.bottom_radius = 0.055
-	forearm.height = 0.29
-	forearm.radial_segments = 7
-	_mesh_rotated(forearm, skin_color, Vector3(-0.32, 1.08, 0), Vector3(0, 0, -0.16))
-	_mesh_rotated(forearm, skin_color, Vector3(0.32, 1.08, 0), Vector3(0, 0, 0.16))
-	var hand := SphereMesh.new()
-	hand.radius = 0.065
-	hand.height = 0.12
-	hand.radial_segments = 7
-	hand.rings = 4
-	_mesh(hand, skin_color, Vector3(-0.34, 0.91, 0))
-	_mesh(hand, skin_color, Vector3(0.34, 0.91, 0))
-
-	# Neck and youthful face
-	var neck := CylinderMesh.new()
-	neck.top_radius = 0.065
-	neck.bottom_radius = 0.07
-	neck.height = 0.13
-	neck.radial_segments = 7
-	_mesh(neck, skin_color, Vector3(0, 1.56, 0))
 	var head := SphereMesh.new()
-	head.radius = 0.15
-	head.height = 0.28
-	head.radial_segments = 8
-	head.rings = 5
-	_mesh(head, skin_color, Vector3(0, 1.65, 0))
+	head.radius = 0.17
+	head.height = 0.34
+	_mesh(head, SKIN, Vector3(0, 1.62, 0))
 
-	# Natural short hairstyle, kept within the 1.8 m character silhouette
 	var hair := SphereMesh.new()
-	hair.radius = 0.153
-	hair.height = 0.07
-	hair.radial_segments = 8
-	hair.rings = 4
-	_mesh(hair, hair_color, Vector3(0, 1.765, 0.012))
-	var fringe := SphereMesh.new()
-	fringe.radius = 0.105
-	fringe.height = 0.075
-	fringe.radial_segments = 7
-	fringe.rings = 3
-	_mesh(fringe, hair_color, Vector3(0, 1.715, -0.105))
+	hair.radius = 0.18
+	hair.height = 0.2
+	_mesh(hair, Color(0.15, 0.1, 0.07), Vector3(0, 1.72, 0.0))
 
-	# Small eyes and a subtle nose; character faces toward -Z
-	var eye := SphereMesh.new()
-	eye.radius = 0.018
-	eye.height = 0.025
-	eye.radial_segments = 6
-	eye.rings = 3
-	_mesh(eye, eye_color, Vector3(-0.052, 1.66, -0.137))
-	_mesh(eye, eye_color, Vector3(0.052, 1.66, -0.137))
+	var belt := CylinderMesh.new()
+	belt.top_radius = 0.38
+	belt.bottom_radius = 0.38
+	belt.height = 0.07
+	_mesh(belt, GOLD, Vector3(0, 0.95, 0), 0.8)
+
+	var staff := CylinderMesh.new()
+	staff.top_radius = 0.03
+	staff.bottom_radius = 0.03
+	staff.height = 2.1
+	_mesh(staff, Color(0.12, 0.1, 0.08), Vector3(0.5, 1.05, -0.1))
+
+	var orb := SphereMesh.new()
+	orb.radius = 0.13
+	orb.height = 0.26
+	_mesh(orb, GOLD, Vector3(0.5, 2.15, -0.1), 0.9)
+
+	# A small "front" marker so you can see which way he faces (-Z).
 	var nose := BoxMesh.new()
-	nose.size = Vector3(0.035, 0.045, 0.045)
-	_mesh(nose, skin_color, Vector3(0, 1.625, -0.15))
+	nose.size = Vector3(0.06, 0.06, 0.1)
+	_mesh(nose, SKIN, Vector3(0, 1.62, -0.18))
