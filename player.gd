@@ -306,7 +306,7 @@ func _build_placeholder() -> void:
 		_capsule(leg, "TrouserThigh", 0.071, 0.43, MAT_PANTS, Vector3(0, -0.205, 0), Vector3(0.92, 1.0, 0.92))
 		var knee := Node3D.new()
 		knee.name = "KneePivot"
-		knee.position.y = -0.405
+		knee.position.y = -0.54
 		leg.add_child(knee)
 		if is_left:
 			left_knee = knee
@@ -360,7 +360,7 @@ func _build_placeholder() -> void:
 	var neck := _capsule(model, "Neck", 0.052, 0.15, MAT_SKIN, Vector3(0, 1.55, 0))
 	head = Node3D.new()
 	head.name = "HeadPivot"
-	head.position = Vector3(0, 1.68, 0)
+	head.position = Vector3(0, 1.58, 0)
 	model.add_child(head)
 	_sphere(head, "Face", Vector3(0.275, 0.325, 0.235), MAT_SKIN, Vector3(0, 0, -0.008))
 	_sphere(head, "Jaw", Vector3(0.205, 0.13, 0.19), MAT_SKIN, Vector3(0, -0.09, -0.018))
@@ -390,7 +390,6 @@ func _update_character_animation(delta: float, sprinting: bool) -> void:
 	var horizontal_speed := Vector2(velocity.x, velocity.z).length()
 	var moving := horizontal_speed > 0.35 and is_on_floor()
 	var running := moving and sprinting
-	var target_weight := 1.0 if moving else 0.0
 	var blend := minf(1.0, delta * 9.0)
 	animation_clock += delta * (10.5 if running else 7.0)
 
@@ -412,12 +411,12 @@ func _update_character_animation(delta: float, sprinting: bool) -> void:
 		torso.rotation.x = lerpf(torso.rotation.x, -0.035 if running else -0.015, blend)
 		model.position.y = lerpf(model.position.y, absf(sin(phase * 2.0)) * (0.035 if running else 0.018), blend)
 	else:
-		var idle_breath := sin(animation_clock * 1.7)
+		var idle_breath := sin(animation_clock * 0.22)
 		left_leg.rotation.x = lerpf(left_leg.rotation.x, 0.0, blend)
 		right_leg.rotation.x = lerpf(right_leg.rotation.x, 0.0, blend)
 		left_knee.rotation.x = lerpf(left_knee.rotation.x, 0.0, blend)
 		right_knee.rotation.x = lerpf(right_knee.rotation.x, 0.0, blend)
-		left_arm.rotation.x = lerpf(left_arm.rotation.x, 0.025 + sin(animation_clock * 1.2) * 0.025, blend)
+		left_arm.rotation.x = lerpf(left_arm.rotation.x, 0.025 + sin(animation_clock * 0.18) * 0.025, blend)
 		right_arm.rotation.x = lerpf(right_arm.rotation.x, -0.025 - sin(animation_clock * 1.2) * 0.025, blend)
 		left_forearm.rotation.x = lerpf(left_forearm.rotation.x, -0.08, blend)
 		right_forearm.rotation.x = lerpf(right_forearm.rotation.x, -0.08, blend)
