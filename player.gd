@@ -8,9 +8,20 @@ const JUMP_VELOCITY := 5.5
 const TURN_SPEED := 10.0
 const MOUSE_SENS := 0.003
 
-const BLACK := Color(0.07, 0.07, 0.09)
-const GOLD := Color(0.85, 0.68, 0.2)
 const SKIN := Color(0.78, 0.6, 0.48)
+const HAIR := Color(0.16, 0.10, 0.07)
+const SHIRT := Color(0.20, 0.45, 0.70)
+const PANTS := Color(0.16, 0.18, 0.26)
+const SHOE := Color(0.93, 0.93, 0.95)
+const SOLE := Color(0.55, 0.57, 0.62)
+
+const M_SKIN := 0
+const M_HAIR := 1
+const M_SHIRT := 2
+const M_PANTS := 3
+const M_SHOE := 4
+const M_SOLE := 5
+const PALETTE := [SKIN, HAIR, SHIRT, PANTS, SHOE, SOLE]
 
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var model: Node3D
@@ -203,57 +214,114 @@ func use_custom_model(scene: PackedScene) -> void:
 		c.queue_free()
 	model.add_child(scene.instantiate())
 
-func _mesh(mesh: Mesh, color: Color, pos: Vector3, metallic := 0.0) -> void:
-	var mi := MeshInstance3D.new()
-	mi.mesh = mesh
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = color
-	mat.metallic = metallic
-	mat.roughness = 0.5
-	mi.material_override = mat
-	mi.position = pos
-	model.add_child(mi)
+# --- Placeholder body -------------------------------------------------------
+# Low-poly teenage boy, ~1.8 m tall, facing -Z, feet at y = 0. Built once from
+# primitives and merged into a single ArrayMesh with 6 surfaces (6 draw calls,
+# 6 flat-colour materials, no textures). Purely visual: the collision capsule
+# and movement code are untouched. Every part stays well inside the 0.4 m capsule.
+var _tools: Array = []
+var _used: Array = []
+
+func _add(mesh: Mesh, slot: int, pos: Vector3, scl := Vector3.ONE, rot := Vector3.ZERO) -> void:
+	var xf := Transform3D(Basis.from_euler(rot) * Basis.from_scale(scl), pos)
+	var st: SurfaceTool = _tools[slot]
+	st.append_from(mesh, 0, xf)
+	_used[slot] = true
+
+func _box(size: Vector3, slot: int, pos: Vector3, rot := Vector3.ZERO) -> void:
+	var m := BoxMesh.new()
+	m.size = size
+	_add(m, slot, pos, Vector3.ONE, rot)
+
+func _cyl(r_top: float, r_bot: float, h: float, slot: int, pos: Vector3, scl := Vector3.ONE) -> void:
+	var m := CylinderMesh.new()
+	m.top_radius = r_top
+	m.bottom_radius = r_bot
+	m.height = h
+	m.radial_segments = 8
+	m.rings = 1
+	_add(m, slot, pos, scl)
+
+func _ball(size: Vector3, slot: int, pos: Vector3) -> void:
+	var m := SphereMesh.new()
+	m.radius = 0.5
+	m.height = 1.0
+	m.radial_segments = 8
+	m.rings = 4
+	_add(m, slot, pos, size)
 
 func _build_placeholder() -> void:
-	var coat := CylinderMesh.new()
-	coat.top_radius = 0.28
-	coat.bottom_radius = 0.5
-	coat.height = 1.3
-	_mesh(coat, BLACK, Vector3(0, 0.75, 0))
+	_tools.clear()
+	_used.clear()
+	for i in PALETTE.size():
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		_tools.append(st)
+		_used.append(false)
 
-	var shoulders := SphereMesh.new()
-	shoulders.radius = 0.3
-	shoulders.height = 0.5
-	_mesh(shoulders, BLACK, Vector3(0, 1.35, 0))
+	# Sneakers (white upper, grey sole and lace patch)
+	_box(Vector3(0.10, 0.07, 0.25), M_SHOE, Vector3(0.095, 0.065, -0.04))
+	_box(Vector3(0.10, 0.07, 0.25), M_SHOE, Vector3(-0.095, 0.065, -0.04))
+	_box(Vector3(0.108, 0.03, 0.27), M_SOLE, Vector3(0.095, 0.015, -0.04))
+	_box(Vector3(0.108, 0.03, 0.27), M_SOLE, Vector3(-0.095, 0.015, -0.04))
+	_box(Vector3(0.05, 0.012, 0.08), M_SOLE, Vector3(0.095, 0.102, -0.075))
+	_box(Vector3(0.05, 0.012, 0.08), M_SOLE, Vector3(-0.095, 0.102, -0.075))
 
-	var head := SphereMesh.new()
-	head.radius = 0.17
-	head.height = 0.34
-	_mesh(head, SKIN, Vector3(0, 1.62, 0))
+	# Trousers: shins, thighs, hips
+	_cyl(0.062, 0.048, 0.42, M_PANTS, Vector3(0.095, 0.29, 0.0))
+	_cyl(0.062, 0.048, 0.42, M_PANTS, Vector3(-0.095, 0.29, 0.0))
+	_cyl(0.078, 0.062, 0.44, M_PANTS, Vector3(0.09, 0.72, 0.0))
+	_cyl(0.078, 0.062, 0.44, M_PANTS, Vector3(-0.09, 0.72, 0.0))
+	_box(Vector3(0.27, 0.16, 0.17), M_PANTS, Vector3(0.0, 0.95, 0.0))
 
-	var hair := SphereMesh.new()
-	hair.radius = 0.18
-	hair.height = 0.2
-	_mesh(hair, Color(0.15, 0.1, 0.07), Vector3(0, 1.72, 0.0))
+	# T-shirt: slim athletic torso (broad shoulders, narrower waist), short sleeves
+	_cyl(0.16, 0.135, 0.52, M_SHIRT, Vector3(0.0, 1.21, 0.0), Vector3(1.2, 1.0, 0.72))
+	_ball(Vector3(0.12, 0.11, 0.11), M_SHIRT, Vector3(0.225, 1.43, 0.0))
+	_ball(Vector3(0.12, 0.11, 0.11), M_SHIRT, Vector3(-0.225, 1.43, 0.0))
+	_cyl(0.054, 0.05, 0.20, M_SHIRT, Vector3(0.245, 1.34, 0.0))
+	_cyl(0.054, 0.05, 0.20, M_SHIRT, Vector3(-0.245, 1.34, 0.0))
 
-	var belt := CylinderMesh.new()
-	belt.top_radius = 0.38
-	belt.bottom_radius = 0.38
-	belt.height = 0.07
-	_mesh(belt, GOLD, Vector3(0, 0.95, 0), 0.8)
+	# Bare arms and hands
+	_cyl(0.042, 0.03, 0.40, M_SKIN, Vector3(0.245, 1.06, 0.0))
+	_cyl(0.042, 0.03, 0.40, M_SKIN, Vector3(-0.245, 1.06, 0.0))
+	_ball(Vector3(0.062, 0.13, 0.085), M_SKIN, Vector3(0.245, 0.80, 0.0))
+	_ball(Vector3(0.062, 0.13, 0.085), M_SKIN, Vector3(-0.245, 0.80, 0.0))
 
-	var staff := CylinderMesh.new()
-	staff.top_radius = 0.03
-	staff.bottom_radius = 0.03
-	staff.height = 2.1
-	_mesh(staff, Color(0.12, 0.1, 0.08), Vector3(0.5, 1.05, -0.1))
+	# Neck, head, jaw, ears
+	_cyl(0.054, 0.058, 0.12, M_SKIN, Vector3(0.0, 1.515, 0.0))
+	_ball(Vector3(0.15, 0.22, 0.19), M_SKIN, Vector3(0.0, 1.65, 0.0))
+	_ball(Vector3(0.115, 0.09, 0.13), M_SKIN, Vector3(0.0, 1.58, -0.015))
+	_ball(Vector3(0.025, 0.05, 0.04), M_SKIN, Vector3(0.076, 1.65, 0.01))
+	_ball(Vector3(0.025, 0.05, 0.04), M_SKIN, Vector3(-0.076, 1.65, 0.01))
 
-	var orb := SphereMesh.new()
-	orb.radius = 0.13
-	orb.height = 0.26
-	_mesh(orb, GOLD, Vector3(0.5, 2.15, -0.1), 0.9)
+	# Face (front is -Z): eyes, brows, nose, mouth
+	_box(Vector3(0.026, 0.016, 0.012), M_HAIR, Vector3(0.04, 1.66, -0.085))
+	_box(Vector3(0.026, 0.016, 0.012), M_HAIR, Vector3(-0.04, 1.66, -0.085))
+	_box(Vector3(0.042, 0.009, 0.012), M_HAIR, Vector3(0.042, 1.688, -0.078))
+	_box(Vector3(0.042, 0.009, 0.012), M_HAIR, Vector3(-0.042, 1.688, -0.078))
+	_box(Vector3(0.022, 0.04, 0.03), M_SKIN, Vector3(0.0, 1.635, -0.098))
+	_box(Vector3(0.03, 0.006, 0.01), M_HAIR, Vector3(0.0, 1.592, -0.083))
 
-	# A small "front" marker so you can see which way he faces (-Z).
-	var nose := BoxMesh.new()
-	nose.size = Vector3(0.06, 0.06, 0.1)
-	_mesh(nose, SKIN, Vector3(0, 1.62, -0.18))
+	# Hair: short sides and back, swept-up quiff at the front, sideburns
+	_ball(Vector3(0.17, 0.125, 0.215), M_HAIR, Vector3(0.0, 1.74, 0.025))
+	_box(Vector3(0.12, 0.04, 0.12), M_HAIR, Vector3(0.0, 1.765, -0.045), Vector3(0.3, 0.0, 0.0))
+	_box(Vector3(0.012, 0.035, 0.03), M_HAIR, Vector3(0.076, 1.678, -0.01))
+	_box(Vector3(0.012, 0.035, 0.03), M_HAIR, Vector3(-0.076, 1.678, -0.01))
+
+	# Merge into one mesh, one surface (= one material, one draw call) per colour.
+	var merged := ArrayMesh.new()
+	for i in PALETTE.size():
+		if not _used[i]:
+			continue
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = PALETTE[i]
+		mat.roughness = 0.9
+		var st: SurfaceTool = _tools[i]
+		st.set_material(mat)
+		st.commit(merged)
+	var body := MeshInstance3D.new()
+	body.name = "Body"
+	body.mesh = merged
+	model.add_child(body)
+	_tools.clear()
+	_used.clear()
