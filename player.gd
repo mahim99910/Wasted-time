@@ -286,27 +286,27 @@ func _build_placeholder() -> void:
 	neck.bottom_radius = 0.07
 	neck.height = 0.13
 	neck.radial_segments = 7
-	_mesh(neck, skin_color, Vector3(0, 1.59, 0))
+	_mesh(neck, skin_color, Vector3(0, 1.56, 0))
 	var head := SphereMesh.new()
 	head.radius = 0.15
-	head.height = 0.30
+	head.height = 0.28
 	head.radial_segments = 8
 	head.rings = 5
-	_mesh(head, skin_color, Vector3(0, 1.68, 0))
+	_mesh(head, skin_color, Vector3(0, 1.65, 0))
 
 	# Natural short hairstyle, kept within the 1.8 m character silhouette
 	var hair := SphereMesh.new()
 	hair.radius = 0.153
-	hair.height = 0.13
+	hair.height = 0.07
 	hair.radial_segments = 8
 	hair.rings = 4
-	_mesh(hair, hair_color, Vector3(0, 1.785, 0.012))
+	_mesh(hair, hair_color, Vector3(0, 1.765, 0.012))
 	var fringe := SphereMesh.new()
 	fringe.radius = 0.105
 	fringe.height = 0.075
 	fringe.radial_segments = 7
 	fringe.rings = 3
-	_mesh(fringe, hair_color, Vector3(0, 1.735, -0.105))
+	_mesh(fringe, hair_color, Vector3(0, 1.715, -0.105))
 
 	# Small eyes and a subtle nose; character faces toward -Z
 	var eye := SphereMesh.new()
@@ -314,8 +314,8 @@ func _build_placeholder() -> void:
 	eye.height = 0.025
 	eye.radial_segments = 6
 	eye.rings = 3
-	_mesh(eye, eye_color, Vector3(-0.052, 1.69, -0.137))
-	_mesh(eye, eye_color, Vector3(0.052, 1.69, -0.137))
+	_mesh(eye, eye_color, Vector3(-0.052, 1.66, -0.137))
+	_mesh(eye, eye_color, Vector3(0.052, 1.66, -0.137))
 	var nose := BoxMesh.new()
 	nose.size = Vector3(0.035, 0.045, 0.045)
-	_mesh(nose, skin_color, Vector3(0, 1.65, -0.15))
+	_mesh(nose, skin_color, Vector3(0, 1.625, -0.15))
