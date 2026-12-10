@@ -47,7 +47,19 @@ var joy_pos := Vector2.ZERO
 var joy_vec := Vector2.ZERO
 var jump_held := false
 
-# Articulated visual rig; these nodes never affect physics or collision.\nvar torso: Node3D\nvar head: Node3D\nvar left_arm: Node3D\nvar right_arm: Node3D\nvar left_forearm: Node3D\nvar right_forearm: Node3D\nvar left_leg: Node3D\nvar right_leg: Node3D\nvar left_knee: Node3D\nvar right_knee: Node3D\nvar animation_clock := 0.0\n
+# Articulated visual rig; these nodes never affect physics or collision.
+var torso: Node3D
+var head: Node3D
+var left_arm: Node3D
+var right_arm: Node3D
+var left_forearm: Node3D
+var right_forearm: Node3D
+var left_leg: Node3D
+var right_leg: Node3D
+var left_knee: Node3D
+var right_knee: Node3D
+var animation_clock := 0.0
+
 func _ready() -> void:
 	var col := CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()
