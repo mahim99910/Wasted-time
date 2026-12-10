@@ -293,31 +293,31 @@ func _build_placeholder() -> void:
 	# Legs: separate hip/knee pivots make the walk and run cycles readable.
 	left_leg = Node3D.new()
 	left_leg.name = "LeftLegPivot"
-	left_leg.position = Vector3(-0.092, 0.99, 0.0)
+	left_leg.position = Vector3(-0.092, 0.94, 0.0)
 	model.add_child(left_leg)
 	right_leg = Node3D.new()
 	right_leg.name = "RightLegPivot"
-	right_leg.position = Vector3(0.092, 0.99, 0.0)
+	right_leg.position = Vector3(0.092, 0.94, 0.0)
 	model.add_child(right_leg)
 
 	for leg in [left_leg, right_leg]:
 		var is_left: bool = (leg == left_leg)
 		var xsign := -1.0 if is_left else 1.0
-		_capsule(leg, "TrouserThigh", 0.071, 0.43, MAT_PANTS, Vector3(0, -0.205, 0), Vector3(0.92, 1.0, 0.92))
+		_capsule(leg, "TrouserThigh", 0.075, 0.44, MAT_PANTS, Vector3(0, -0.205, 0), Vector3(0.96, 1.0, 0.96))
 		var knee := Node3D.new()
 		knee.name = "KneePivot"
-		knee.position.y = -0.54
+		knee.position.y = -0.40
 		leg.add_child(knee)
 		if is_left:
 			left_knee = knee
 		else:
 			right_knee = knee
-		_capsule(knee, "TrouserShin", 0.058, 0.40, MAT_PANTS, Vector3(0, -0.19, 0), Vector3(0.95, 1.0, 0.92))
-		_capsule(knee, "TrouserCuff", 0.060, 0.075, MAT_PANTS_LIGHT, Vector3(0, -0.365, 0), Vector3(0.96, 0.7, 0.94))
-		_box_part(knee, "SneakerSole", Vector3(0.125, 0.035, 0.265), MAT_SOLE, Vector3(0, -0.405, -0.045))
-		_box_part(knee, "SneakerUpper", Vector3(0.116, 0.105, 0.235), MAT_SHOE, Vector3(0, -0.365, -0.052))
-		_box_part(knee, "SneakerToe", Vector3(0.112, 0.065, 0.09), MAT_SHOE, Vector3(0, -0.382, -0.13))
-		_box_part(knee, "SneakerStripe", Vector3(0.012, 0.012, 0.12), MAT_ACCENT, Vector3(xsign * 0.059, -0.36, -0.055))
+		_capsule(knee, "TrouserShin", 0.061, 0.42, MAT_PANTS, Vector3(0, -0.22, 0), Vector3(0.96, 1.0, 0.94))
+		_capsule(knee, "TrouserCuff", 0.062, 0.075, MAT_PANTS_LIGHT, Vector3(0, -0.405, 0), Vector3(0.96, 0.7, 0.94))
+		_box_part(knee, "SneakerSole", Vector3(0.125, 0.035, 0.265), MAT_SOLE, Vector3(0, -0.49, -0.045))
+		_box_part(knee, "SneakerUpper", Vector3(0.116, 0.105, 0.235), MAT_SHOE, Vector3(0, -0.455, -0.052))
+		_box_part(knee, "SneakerToe", Vector3(0.112, 0.065, 0.09), MAT_SHOE, Vector3(0, -0.465, -0.13))
+		_box_part(knee, "SneakerStripe", Vector3(0.012, 0.012, 0.12), MAT_ACCENT, Vector3(xsign * 0.059, -0.45, -0.055))
 
 	# Pelvis and tailored shirt torso.
 	_box_part(model, "Waist", Vector3(0.285, 0.16, 0.18), MAT_PANTS, Vector3(0, 0.99, 0))
@@ -325,7 +325,7 @@ func _build_placeholder() -> void:
 	torso.name = "TorsoPivot"
 	torso.position.y = 1.08
 	model.add_child(torso)
-	_capsule(torso, "ShirtTorso", 0.155, 0.57, MAT_SHIRT, Vector3(0, 0.20, 0), Vector3(1.02, 1.0, 0.78))
+	_capsule(torso, "ShirtTorso", 0.165, 0.59, MAT_SHIRT, Vector3(0, 0.20, 0), Vector3(1.05, 1.0, 0.82))
 	_box_part(torso, "ShirtHem", Vector3(0.265, 0.045, 0.17), MAT_SHIRT_DARK, Vector3(0, -0.045, 0))
 	_box_part(torso, "ShirtPlacket", Vector3(0.018, 0.19, 0.012), MAT_SHIRT_DARK, Vector3(0, 0.31, -0.124))
 	for button_y in [0.25, 0.31, 0.37]:
@@ -336,21 +336,21 @@ func _build_placeholder() -> void:
 	# Arms with upper and lower arm pivots.
 	left_arm = Node3D.new()
 	left_arm.name = "LeftArmPivot"
-	left_arm.position = Vector3(-0.19, 1.48, 0)
+	left_arm.position = Vector3(-0.19, 0.42, 0)
 	torso.add_child(left_arm)
 	right_arm = Node3D.new()
 	right_arm.name = "RightArmPivot"
-	right_arm.position = Vector3(0.19, 1.48, 0)
+	right_arm.position = Vector3(0.19, 0.42, 0)
 	torso.add_child(right_arm)
 	for arm_node in [left_arm, right_arm]:
-		_capsule(arm_node, "ShirtSleeve", 0.064, 0.22, MAT_SHIRT, Vector3(0, -0.085, 0), Vector3(1.0, 1.0, 0.94))
-		_capsule(arm_node, "UpperArm", 0.043, 0.28, MAT_SKIN, Vector3(0, -0.285, 0), Vector3(0.94, 1.0, 0.94))
+		_capsule(arm_node, "ShirtSleeve", 0.069, 0.23, MAT_SHIRT, Vector3(0, -0.075, 0), Vector3(1.0, 1.0, 0.94))
+		_capsule(arm_node, "UpperArm", 0.047, 0.29, MAT_SKIN, Vector3(0, -0.255, 0), Vector3(0.96, 1.0, 0.96))
 		var forearm := Node3D.new()
 		forearm.name = "ForearmPivot"
-		forearm.position.y = -0.42
+		forearm.position.y = -0.39
 		arm_node.add_child(forearm)
-		_capsule(forearm, "Forearm", 0.037, 0.25, MAT_SKIN, Vector3(0, -0.125, 0), Vector3(0.94, 1.0, 0.94))
-		_sphere(forearm, "Hand", Vector3(0.075, 0.095, 0.065), MAT_SKIN, Vector3(0, -0.27, -0.005))
+		_capsule(forearm, "Forearm", 0.041, 0.26, MAT_SKIN, Vector3(0, -0.13, 0), Vector3(0.96, 1.0, 0.96))
+		_sphere(forearm, "Hand", Vector3(0.082, 0.105, 0.072), MAT_SKIN, Vector3(0, -0.28, -0.008))
 		if arm_node == left_arm:
 			left_forearm = forearm
 		else:
