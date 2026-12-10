@@ -47,6 +47,7 @@ var joy_pos := Vector2.ZERO
 var joy_vec := Vector2.ZERO
 var jump_held := false
 
+# Articulated visual rig; these nodes never affect physics or collision.\nvar torso: Node3D\nvar head: Node3D\nvar left_arm: Node3D\nvar right_arm: Node3D\nvar left_forearm: Node3D\nvar right_forearm: Node3D\nvar left_leg: Node3D\nvar right_leg: Node3D\nvar left_knee: Node3D\nvar right_knee: Node3D\nvar animation_clock := 0.0\n
 func _ready() -> void:
 	var col := CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()
@@ -197,6 +198,7 @@ func _physics_process(delta: float) -> void:
 		model.rotation.y = lerp_angle(model.rotation.y, target, TURN_SPEED * delta)
 
 	move_and_slide()
+	_update_character_animation(delta, sprint)
 
 	# Recover if the player falls through a missing or failed world collision.
 	if global_position.y < -20.0:
@@ -214,114 +216,200 @@ func use_custom_model(scene: PackedScene) -> void:
 		c.queue_free()
 	model.add_child(scene.instantiate())
 
-# --- Placeholder body -------------------------------------------------------
-# Low-poly teenage boy, ~1.8 m tall, facing -Z, feet at y = 0. Built once from
-# primitives and merged into a single ArrayMesh with 6 surfaces (6 draw calls,
-# 6 flat-colour materials, no textures). Purely visual: the collision capsule
-# and movement code are untouched. Every part stays well inside the 0.4 m capsule.
-var _tools: Array = []
-var _used: Array = []
+# --- Articulated low-poly character ------------------------------------------
+# Visual-only rig: all pivots and meshes are children of Model. The CharacterBody3D
+# collision capsule, controller, camera and touch controls remain independent.
+const MAT_SKIN := Color(0.78, 0.57, 0.43)
+const MAT_HAIR := Color(0.12, 0.075, 0.055)
+const MAT_HAIR_LIGHT := Color(0.22, 0.13, 0.085)
+const MAT_SHIRT := Color(0.16, 0.39, 0.66)
+const MAT_SHIRT_DARK := Color(0.09, 0.25, 0.46)
+const MAT_PANTS := Color(0.105, 0.13, 0.21)
+const MAT_PANTS_LIGHT := Color(0.16, 0.19, 0.28)
+const MAT_SHOE := Color(0.91, 0.92, 0.94)
+const MAT_SOLE := Color(0.34, 0.37, 0.42)
+const MAT_EYE := Color(0.075, 0.045, 0.035)
+const MAT_WHITE := Color(0.96, 0.91, 0.82)
+const MAT_ACCENT := Color(0.82, 0.67, 0.38)
 
-func _add(mesh: Mesh, slot: int, pos: Vector3, scl := Vector3.ONE, rot := Vector3.ZERO) -> void:
-	var xf := Transform3D(Basis.from_euler(rot) * Basis.from_scale(scl), pos)
-	var st: SurfaceTool = _tools[slot]
-	st.append_from(mesh, 0, xf)
-	_used[slot] = true
+var _materials: Dictionary = {}
 
-func _box(size: Vector3, slot: int, pos: Vector3, rot := Vector3.ZERO) -> void:
-	var m := BoxMesh.new()
-	m.size = size
-	_add(m, slot, pos, Vector3.ONE, rot)
+func _material(key: String, color: Color) -> StandardMaterial3D:
+	if _materials.has(key):
+		return _materials[key]
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = color
+	mat.roughness = 0.88
+	_materials[key] = mat
+	return mat
 
-func _cyl(r_top: float, r_bot: float, h: float, slot: int, pos: Vector3, scl := Vector3.ONE) -> void:
-	var m := CylinderMesh.new()
-	m.top_radius = r_top
-	m.bottom_radius = r_bot
-	m.height = h
-	m.radial_segments = 8
-	m.rings = 1
-	_add(m, slot, pos, scl)
+func _part(parent: Node3D, part_name: String, mesh: Mesh, color: Color, pos: Vector3, scale := Vector3.ONE, rot := Vector3.ZERO) -> MeshInstance3D:
+	var instance := MeshInstance3D.new()
+	instance.name = part_name
+	instance.mesh = mesh
+	instance.material_override = _material(part_name + str(color), color)
+	instance.position = pos
+	instance.scale = scale
+	instance.rotation = rot
+	parent.add_child(instance)
+	return instance
 
-func _ball(size: Vector3, slot: int, pos: Vector3) -> void:
-	var m := SphereMesh.new()
-	m.radius = 0.5
-	m.height = 1.0
-	m.radial_segments = 8
-	m.rings = 4
-	_add(m, slot, pos, size)
+func _capsule(parent: Node3D, part_name: String, radius: float, height: float, color: Color, pos: Vector3, scale := Vector3.ONE) -> MeshInstance3D:
+	var mesh := CapsuleMesh.new()
+	mesh.radius = radius
+	mesh.height = height
+	mesh.radial_segments = 8
+	mesh.rings = 3
+	return _part(parent, part_name, mesh, color, pos, scale)
+
+func _sphere(parent: Node3D, part_name: String, size: Vector3, color: Color, pos: Vector3) -> MeshInstance3D:
+	var mesh := SphereMesh.new()
+	mesh.radius = 0.5
+	mesh.height = 1.0
+	mesh.radial_segments = 8
+	mesh.rings = 5
+	return _part(parent, part_name, mesh, color, pos, size)
+
+func _box_part(parent: Node3D, part_name: String, size: Vector3, color: Color, pos: Vector3, rot := Vector3.ZERO) -> MeshInstance3D:
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	return _part(parent, part_name, mesh, color, pos, Vector3.ONE, rot)
 
 func _build_placeholder() -> void:
-	_tools.clear()
-	_used.clear()
-	for i in PALETTE.size():
-		var st := SurfaceTool.new()
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		_tools.append(st)
-		_used.append(false)
+	_materials.clear()
 
-	# Sneakers (white upper, grey sole and lace patch)
-	_box(Vector3(0.10, 0.07, 0.25), M_SHOE, Vector3(0.095, 0.065, -0.04))
-	_box(Vector3(0.10, 0.07, 0.25), M_SHOE, Vector3(-0.095, 0.065, -0.04))
-	_box(Vector3(0.108, 0.03, 0.27), M_SOLE, Vector3(0.095, 0.015, -0.04))
-	_box(Vector3(0.108, 0.03, 0.27), M_SOLE, Vector3(-0.095, 0.015, -0.04))
-	_box(Vector3(0.05, 0.012, 0.08), M_SOLE, Vector3(0.095, 0.102, -0.075))
-	_box(Vector3(0.05, 0.012, 0.08), M_SOLE, Vector3(-0.095, 0.102, -0.075))
+	# Legs: separate hip/knee pivots make the walk and run cycles readable.
+	left_leg = Node3D.new()
+	left_leg.name = "LeftLegPivot"
+	left_leg.position = Vector3(-0.092, 0.99, 0.0)
+	model.add_child(left_leg)
+	right_leg = Node3D.new()
+	right_leg.name = "RightLegPivot"
+	right_leg.position = Vector3(0.092, 0.99, 0.0)
+	model.add_child(right_leg)
 
-	# Trousers: shins, thighs, hips
-	_cyl(0.062, 0.048, 0.42, M_PANTS, Vector3(0.095, 0.29, 0.0))
-	_cyl(0.062, 0.048, 0.42, M_PANTS, Vector3(-0.095, 0.29, 0.0))
-	_cyl(0.078, 0.062, 0.44, M_PANTS, Vector3(0.09, 0.72, 0.0))
-	_cyl(0.078, 0.062, 0.44, M_PANTS, Vector3(-0.09, 0.72, 0.0))
-	_box(Vector3(0.27, 0.16, 0.17), M_PANTS, Vector3(0.0, 0.95, 0.0))
+	for leg in [left_leg, right_leg]:
+		var is_left := leg == left_leg
+		var xsign := -1.0 if is_left else 1.0
+		_capsule(leg, "TrouserThigh", 0.071, 0.43, MAT_PANTS, Vector3(0, -0.205, 0), Vector3(0.92, 1.0, 0.92))
+		var knee := Node3D.new()
+		knee.name = "KneePivot"
+		knee.position.y = -0.405
+		leg.add_child(knee)
+		if is_left:
+			left_knee = knee
+		else:
+			right_knee = knee
+		_capsule(knee, "TrouserShin", 0.058, 0.40, MAT_PANTS, Vector3(0, -0.19, 0), Vector3(0.95, 1.0, 0.92))
+		_capsule(knee, "TrouserCuff", 0.060, 0.075, MAT_PANTS_LIGHT, Vector3(0, -0.365, 0), Vector3(0.96, 0.7, 0.94))
+		_box_part(knee, "SneakerSole", Vector3(0.125, 0.035, 0.265), MAT_SOLE, Vector3(0, -0.405, -0.045))
+		_box_part(knee, "SneakerUpper", Vector3(0.116, 0.105, 0.235), MAT_SHOE, Vector3(0, -0.365, -0.052))
+		_box_part(knee, "SneakerToe", Vector3(0.112, 0.065, 0.09), MAT_SHOE, Vector3(0, -0.382, -0.13))
+		_box_part(knee, "SneakerStripe", Vector3(0.012, 0.012, 0.12), MAT_ACCENT, Vector3(xsign * 0.059, -0.36, -0.055))
 
-	# T-shirt: slim athletic torso (broad shoulders, narrower waist), short sleeves
-	_cyl(0.16, 0.135, 0.52, M_SHIRT, Vector3(0.0, 1.21, 0.0), Vector3(1.2, 1.0, 0.72))
-	_ball(Vector3(0.12, 0.11, 0.11), M_SHIRT, Vector3(0.225, 1.43, 0.0))
-	_ball(Vector3(0.12, 0.11, 0.11), M_SHIRT, Vector3(-0.225, 1.43, 0.0))
-	_cyl(0.054, 0.05, 0.20, M_SHIRT, Vector3(0.245, 1.34, 0.0))
-	_cyl(0.054, 0.05, 0.20, M_SHIRT, Vector3(-0.245, 1.34, 0.0))
+	# Pelvis and tailored shirt torso.
+	_box_part(model, "Waist", Vector3(0.285, 0.16, 0.18), MAT_PANTS, Vector3(0, 0.99, 0))
+	torso = Node3D.new()
+	torso.name = "TorsoPivot"
+	torso.position.y = 1.08
+	model.add_child(torso)
+	_capsule(torso, "ShirtTorso", 0.155, 0.57, MAT_SHIRT, Vector3(0, 0.20, 0), Vector3(1.02, 1.0, 0.78))
+	_box_part(torso, "ShirtHem", Vector3(0.265, 0.045, 0.17), MAT_SHIRT_DARK, Vector3(0, -0.045, 0))
+	_box_part(torso, "ShirtPlacket", Vector3(0.018, 0.19, 0.012), MAT_SHIRT_DARK, Vector3(0, 0.31, -0.124))
+	for button_y in [0.25, 0.31, 0.37]:
+		_sphere(torso, "ShirtButton", Vector3(0.012, 0.012, 0.008), MAT_ACCENT, Vector3(0, button_y, -0.134))
+	_box_part(torso, "CollarLeft", Vector3(0.075, 0.035, 0.035), MAT_WHITE, Vector3(-0.045, 0.465, -0.112), Vector3(0, 0, -0.28))
+	_box_part(torso, "CollarRight", Vector3(0.075, 0.035, 0.035), MAT_WHITE, Vector3(0.045, 0.465, -0.112), Vector3(0, 0, 0.28))
 
-	# Bare arms and hands
-	_cyl(0.042, 0.03, 0.40, M_SKIN, Vector3(0.245, 1.06, 0.0))
-	_cyl(0.042, 0.03, 0.40, M_SKIN, Vector3(-0.245, 1.06, 0.0))
-	_ball(Vector3(0.062, 0.13, 0.085), M_SKIN, Vector3(0.245, 0.80, 0.0))
-	_ball(Vector3(0.062, 0.13, 0.085), M_SKIN, Vector3(-0.245, 0.80, 0.0))
+	# Arms with upper and lower arm pivots.
+	left_arm = Node3D.new()
+	left_arm.name = "LeftArmPivot"
+	left_arm.position = Vector3(-0.19, 1.48, 0)
+	torso.add_child(left_arm)
+	right_arm = Node3D.new()
+	right_arm.name = "RightArmPivot"
+	right_arm.position = Vector3(0.19, 1.48, 0)
+	torso.add_child(right_arm)
+	for arm_node in [left_arm, right_arm]:
+		_capsule(arm_node, "ShirtSleeve", 0.064, 0.22, MAT_SHIRT, Vector3(0, -0.085, 0), Vector3(1.0, 1.0, 0.94))
+		_capsule(arm_node, "UpperArm", 0.043, 0.28, MAT_SKIN, Vector3(0, -0.285, 0), Vector3(0.94, 1.0, 0.94))
+		var forearm := Node3D.new()
+		forearm.name = "ForearmPivot"
+		forearm.position.y = -0.42
+		arm_node.add_child(forearm)
+		_capsule(forearm, "Forearm", 0.037, 0.25, MAT_SKIN, Vector3(0, -0.125, 0), Vector3(0.94, 1.0, 0.94))
+		_sphere(forearm, "Hand", Vector3(0.075, 0.095, 0.065), MAT_SKIN, Vector3(0, -0.27, -0.005))
+		if arm_node == left_arm:
+			left_forearm = forearm
+		else:
+			right_forearm = forearm
 
-	# Neck, head, jaw, ears
-	_cyl(0.054, 0.058, 0.12, M_SKIN, Vector3(0.0, 1.515, 0.0))
-	_ball(Vector3(0.15, 0.22, 0.19), M_SKIN, Vector3(0.0, 1.65, 0.0))
-	_ball(Vector3(0.115, 0.09, 0.13), M_SKIN, Vector3(0.0, 1.58, -0.015))
-	_ball(Vector3(0.025, 0.05, 0.04), M_SKIN, Vector3(0.076, 1.65, 0.01))
-	_ball(Vector3(0.025, 0.05, 0.04), M_SKIN, Vector3(-0.076, 1.65, 0.01))
+	# Neck and youthful head.
+	var neck := _capsule(model, "Neck", 0.052, 0.15, MAT_SKIN, Vector3(0, 1.55, 0))
+	head = Node3D.new()
+	head.name = "HeadPivot"
+	head.position = Vector3(0, 1.68, 0)
+	model.add_child(head)
+	_sphere(head, "Face", Vector3(0.275, 0.325, 0.235), MAT_SKIN, Vector3(0, 0, -0.008))
+	_sphere(head, "Jaw", Vector3(0.205, 0.13, 0.19), MAT_SKIN, Vector3(0, -0.09, -0.018))
+	_sphere(head, "EarLeft", Vector3(0.055, 0.09, 0.055), MAT_SKIN, Vector3(-0.137, -0.005, 0))
+	_sphere(head, "EarRight", Vector3(0.055, 0.09, 0.055), MAT_SKIN, Vector3(0.137, -0.005, 0))
+	# Eyes, brows, nose and a subtle smile face toward -Z.
+	for x in [-0.052, 0.052]:
+		_sphere(head, "EyeWhite", Vector3(0.038, 0.025, 0.012), MAT_WHITE, Vector3(x, 0.018, -0.117))
+		_sphere(head, "EyePupil", Vector3(0.016, 0.019, 0.009), MAT_EYE, Vector3(x, 0.017, -0.126))
+		_box_part(head, "Eyebrow", Vector3(0.047, 0.012, 0.012), MAT_HAIR, Vector3(x, 0.052, -0.119), Vector3(0, 0, -0.08 if x < 0 else 0.08))
+	_sphere(head, "Nose", Vector3(0.032, 0.045, 0.035), MAT_SKIN, Vector3(0, -0.025, -0.132))
+	_box_part(head, "Mouth", Vector3(0.045, 0.006, 0.008), MAT_HAIR, Vector3(0, -0.075, -0.116))
 
-	# Face (front is -Z): eyes, brows, nose, mouth
-	_box(Vector3(0.026, 0.016, 0.012), M_HAIR, Vector3(0.04, 1.66, -0.085))
-	_box(Vector3(0.026, 0.016, 0.012), M_HAIR, Vector3(-0.04, 1.66, -0.085))
-	_box(Vector3(0.042, 0.009, 0.012), M_HAIR, Vector3(0.042, 1.688, -0.078))
-	_box(Vector3(0.042, 0.009, 0.012), M_HAIR, Vector3(-0.042, 1.688, -0.078))
-	_box(Vector3(0.022, 0.04, 0.03), M_SKIN, Vector3(0.0, 1.635, -0.098))
-	_box(Vector3(0.03, 0.006, 0.01), M_HAIR, Vector3(0.0, 1.592, -0.083))
+	# Styled swept hair cap, fringe and side locks.
+	_sphere(head, "HairCap", Vector3(0.29, 0.16, 0.255), MAT_HAIR, Vector3(0, 0.135, 0.018))
+	_sphere(head, "HairQuiff", Vector3(0.17, 0.105, 0.14), MAT_HAIR_LIGHT, Vector3(-0.018, 0.17, -0.075))
+	_sphere(head, "HairSweep", Vector3(0.12, 0.075, 0.13), MAT_HAIR, Vector3(0.075, 0.205, -0.025))
+	_sphere(head, "SideLockLeft", Vector3(0.045, 0.11, 0.07), MAT_HAIR, Vector3(-0.125, 0.055, -0.015))
+	_sphere(head, "SideLockRight", Vector3(0.045, 0.11, 0.07), MAT_HAIR, Vector3(0.125, 0.055, -0.015))
 
-	# Hair: short sides and back, swept-up quiff at the front, sideburns
-	_ball(Vector3(0.17, 0.125, 0.215), M_HAIR, Vector3(0.0, 1.74, 0.025))
-	_box(Vector3(0.12, 0.04, 0.12), M_HAIR, Vector3(0.0, 1.765, -0.045), Vector3(0.3, 0.0, 0.0))
-	_box(Vector3(0.012, 0.035, 0.03), M_HAIR, Vector3(0.076, 1.678, -0.01))
-	_box(Vector3(0.012, 0.035, 0.03), M_HAIR, Vector3(-0.076, 1.678, -0.01))
+	# Tiny collar/shoulder seams add definition without textures.
+	_box_part(torso, "ShoulderSeam", Vector3(0.28, 0.012, 0.012), MAT_SHIRT_DARK, Vector3(0, 0.42, -0.09))
 
-	# Merge into one mesh, one surface (= one material, one draw call) per colour.
-	var merged := ArrayMesh.new()
-	for i in PALETTE.size():
-		if not _used[i]:
-			continue
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = PALETTE[i]
-		mat.roughness = 0.9
-		var st: SurfaceTool = _tools[i]
-		st.set_material(mat)
-		st.commit(merged)
-	var body := MeshInstance3D.new()
-	body.name = "Body"
-	body.mesh = merged
-	model.add_child(body)
-	_tools.clear()
-	_used.clear()
+func _update_character_animation(delta: float, sprinting: bool) -> void:
+	if model == null or left_leg == null:
+		return
+	var horizontal_speed := Vector2(velocity.x, velocity.z).length()
+	var moving := horizontal_speed > 0.35 and is_on_floor()
+	var running := moving and sprinting
+	var target_weight := 1.0 if moving else 0.0
+	var blend := minf(1.0, delta * 9.0)
+	animation_clock += delta * (10.5 if running else 7.0)
+
+	if moving:
+		var cycle_speed := 10.5 if running else 7.0
+		var phase := animation_clock * (cycle_speed / (10.5 if running else 7.0))
+		var stride := sin(phase)
+		var opposite := sin(phase + PI)
+		var leg_swing := 0.48 if running else 0.34
+		var arm_swing := 0.52 if running else 0.36
+		left_leg.rotation.x = lerpf(left_leg.rotation.x, stride * leg_swing, blend)
+		right_leg.rotation.x = lerpf(right_leg.rotation.x, opposite * leg_swing, blend)
+		left_knee.rotation.x = lerpf(left_knee.rotation.x, maxf(0.0, -stride) * (0.72 if running else 0.42), blend)
+		right_knee.rotation.x = lerpf(right_knee.rotation.x, maxf(0.0, -opposite) * (0.72 if running else 0.42), blend)
+		left_arm.rotation.x = lerpf(left_arm.rotation.x, -opposite * arm_swing, blend)
+		right_arm.rotation.x = lerpf(right_arm.rotation.x, -stride * arm_swing, blend)
+		left_forearm.rotation.x = lerpf(left_forearm.rotation.x, -0.12 if running else -0.04, blend)
+		right_forearm.rotation.x = lerpf(right_forearm.rotation.x, -0.12 if running else -0.04, blend)
+		torso.rotation.x = lerpf(torso.rotation.x, -0.035 if running else -0.015, blend)
+		model.position.y = lerpf(model.position.y, absf(sin(phase * 2.0)) * (0.035 if running else 0.018), blend)
+	else:
+		var idle_breath := sin(animation_clock * 1.7)
+		left_leg.rotation.x = lerpf(left_leg.rotation.x, 0.0, blend)
+		right_leg.rotation.x = lerpf(right_leg.rotation.x, 0.0, blend)
+		left_knee.rotation.x = lerpf(left_knee.rotation.x, 0.0, blend)
+		right_knee.rotation.x = lerpf(right_knee.rotation.x, 0.0, blend)
+		left_arm.rotation.x = lerpf(left_arm.rotation.x, 0.025 + sin(animation_clock * 1.2) * 0.025, blend)
+		right_arm.rotation.x = lerpf(right_arm.rotation.x, -0.025 - sin(animation_clock * 1.2) * 0.025, blend)
+		left_forearm.rotation.x = lerpf(left_forearm.rotation.x, -0.08, blend)
+		right_forearm.rotation.x = lerpf(right_forearm.rotation.x, -0.08, blend)
+		torso.rotation.x = lerpf(torso.rotation.x, idle_breath * 0.012, blend)
+		model.position.y = lerpf(model.position.y, 0.0, blend)
+	head.rotation.x = lerpf(head.rotation.x, 0.0, blend)
+
