@@ -301,7 +301,7 @@ func _build_placeholder() -> void:
 	model.add_child(right_leg)
 
 	for leg in [left_leg, right_leg]:
-		var is_left := leg == left_leg
+		var is_left: bool = (leg == left_leg)
 		var xsign := -1.0 if is_left else 1.0
 		_capsule(leg, "TrouserThigh", 0.071, 0.43, MAT_PANTS, Vector3(0, -0.205, 0), Vector3(0.92, 1.0, 0.92))
 		var knee := Node3D.new()
