@@ -330,8 +330,8 @@ func _build_placeholder() -> void:
 	_box_part(torso, "ShirtPlacket", Vector3(0.018, 0.19, 0.012), MAT_SHIRT_DARK, Vector3(0, 0.31, -0.124))
 	for button_y in [0.25, 0.31, 0.37]:
 		_sphere(torso, "ShirtButton", Vector3(0.012, 0.012, 0.008), MAT_ACCENT, Vector3(0, button_y, -0.134))
-	_box_part(torso, "CollarLeft", Vector3(0.075, 0.035, 0.035), MAT_WHITE, Vector3(-0.045, 0.465, -0.112), Vector3(0, 0, -0.28))
-	_box_part(torso, "CollarRight", Vector3(0.075, 0.035, 0.035), MAT_WHITE, Vector3(0.045, 0.465, -0.112), Vector3(0, 0, 0.28))
+	_box_part(torso, "CollarLeft", Vector3(0.075, 0.028, 0.026), MAT_SHIRT_DARK, Vector3(-0.045, 0.455, -0.112), Vector3(0, 0, -0.28))
+	_box_part(torso, "CollarRight", Vector3(0.075, 0.028, 0.026), MAT_SHIRT_DARK, Vector3(0.045, 0.455, -0.112), Vector3(0, 0, 0.28))
 
 	# Arms with upper and lower arm pivots.
 	left_arm = Node3D.new()
@@ -362,29 +362,33 @@ func _build_placeholder() -> void:
 	head.name = "HeadPivot"
 	head.position = Vector3(0, 1.75, 0)
 	model.add_child(head)
-	_sphere(head, "Face", Vector3(0.265, 0.315, 0.225), MAT_SKIN, Vector3(0, 0, -0.008))
-	_sphere(head, "Jaw", Vector3(0.195, 0.125, 0.185), MAT_SKIN, Vector3(0, -0.09, -0.018))
-	_sphere(head, "EarLeft", Vector3(0.055, 0.09, 0.055), MAT_SKIN, Vector3(-0.137, -0.005, 0))
-	_sphere(head, "EarRight", Vector3(0.055, 0.09, 0.055), MAT_SKIN, Vector3(0.137, -0.005, 0))
-	# Eyes, brows, nose and a subtle smile face toward -Z.
-	for x in [-0.052, 0.052]:
-		_sphere(head, "EyeWhite", Vector3(0.038, 0.025, 0.012), MAT_WHITE, Vector3(x, 0.018, -0.117))
-		_sphere(head, "EyePupil", Vector3(0.016, 0.019, 0.009), MAT_EYE, Vector3(x, 0.017, -0.126))
-		_box_part(head, "Eyebrow", Vector3(0.047, 0.012, 0.012), MAT_HAIR, Vector3(x, 0.052, -0.119), Vector3(0, 0, -0.08 if x < 0 else 0.08))
-	_sphere(head, "Nose", Vector3(0.032, 0.045, 0.035), MAT_SKIN, Vector3(0, -0.025, -0.132))
-	_box_part(head, "Mouth", Vector3(0.045, 0.006, 0.008), MAT_HAIR, Vector3(0, -0.075, -0.116))
+	# Slightly longer face with a stronger lower jaw and chin; clean-shaven.
+	_sphere(head, "Face", Vector3(0.252, 0.325, 0.218), MAT_SKIN, Vector3(0, 0, -0.008))
+	_sphere(head, "Jaw", Vector3(0.205, 0.132, 0.184), MAT_SKIN, Vector3(0, -0.092, -0.018))
+	_sphere(head, "Chin", Vector3(0.105, 0.065, 0.105), MAT_SKIN, Vector3(0, -0.135, -0.066))
+	_sphere(head, "EarLeft", Vector3(0.05, 0.085, 0.05), MAT_SKIN, Vector3(-0.135, -0.005, 0))
+	_sphere(head, "EarRight", Vector3(0.05, 0.085, 0.05), MAT_SKIN, Vector3(0.135, -0.005, 0))
+	# Eyes, stronger brows and a defined nose. No beard, stubble or pale chin pieces.
+	for x in [-0.055, 0.055]:
+		_sphere(head, "EyeWhite", Vector3(0.034, 0.022, 0.012), MAT_WHITE, Vector3(x, 0.018, -0.117))
+		_sphere(head, "EyePupil", Vector3(0.015, 0.018, 0.009), MAT_EYE, Vector3(x, 0.017, -0.126))
+		_box_part(head, "Eyebrow", Vector3(0.055, 0.017, 0.014), MAT_HAIR, Vector3(x, 0.055, -0.119), Vector3(0, 0, -0.13 if x < 0 else 0.13))
+	_sphere(head, "Nose", Vector3(0.034, 0.052, 0.038), MAT_SKIN, Vector3(0, -0.025, -0.132))
+	_box_part(head, "Mouth", Vector3(0.042, 0.006, 0.008), Color(0.30, 0.12, 0.10), Vector3(0, -0.078, -0.116))
 
-	# Styled swept hair cap, fringe and side locks.
-	_sphere(head, "HairCap", Vector3(0.285, 0.16, 0.25), MAT_HAIR, Vector3(0, 0.135, 0.018))
-	_sphere(head, "HairQuiff", Vector3(0.17, 0.105, 0.14), MAT_HAIR_LIGHT, Vector3(-0.018, 0.17, -0.075))
-	_sphere(head, "HairSweep", Vector3(0.12, 0.075, 0.13), MAT_HAIR, Vector3(0.075, 0.205, -0.025))
-	# Back-of-head hair mass and tapered nape so the silhouette reads correctly from behind.
-	_sphere(head, "HairBack", Vector3(0.255, 0.205, 0.145), MAT_HAIR, Vector3(0, 0.005, 0.105))
-	_sphere(head, "HairNape", Vector3(0.19, 0.105, 0.085), MAT_HAIR_LIGHT, Vector3(0, -0.105, 0.105))
-	_sphere(head, "RearLockLeft", Vector3(0.055, 0.12, 0.09), MAT_HAIR, Vector3(-0.17, -0.035, 0.065))
-	_sphere(head, "RearLockRight", Vector3(0.055, 0.12, 0.09), MAT_HAIR, Vector3(0.17, -0.035, 0.065))
-	_sphere(head, "SideLockLeft", Vector3(0.045, 0.11, 0.07), MAT_HAIR, Vector3(-0.125, 0.055, -0.015))
-	_sphere(head, "SideLockRight", Vector3(0.045, 0.11, 0.07), MAT_HAIR, Vector3(0.125, 0.055, -0.015))
+	# Short masculine cut: close sides, compact back and textured top.
+	_sphere(head, "HairCap", Vector3(0.266, 0.135, 0.235), MAT_HAIR, Vector3(0, 0.145, 0.018))
+	_sphere(head, "HairTop", Vector3(0.205, 0.085, 0.17), MAT_HAIR_LIGHT, Vector3(-0.005, 0.205, -0.025))
+	_sphere(head, "HairFront", Vector3(0.16, 0.055, 0.075), MAT_HAIR, Vector3(0, 0.145, -0.145))
+	# Close-cut temples instead of long side locks.
+	_sphere(head, "TempleLeft", Vector3(0.035, 0.095, 0.055), MAT_HAIR, Vector3(-0.13, 0.055, -0.005))
+	_sphere(head, "TempleRight", Vector3(0.035, 0.095, 0.055), MAT_HAIR, Vector3(0.13, 0.055, -0.005))
+	# Short rear hair and neat nape, visible from behind without hanging locks.
+	_sphere(head, "HairBack", Vector3(0.245, 0.16, 0.13), MAT_HAIR, Vector3(0, 0.035, 0.105))
+	_sphere(head, "HairNape", Vector3(0.16, 0.055, 0.065), MAT_HAIR_LIGHT, Vector3(0, -0.105, 0.105))
+	# Small swept tufts break the smooth helmet-like silhouette.
+	_sphere(head, "TopTextureLeft", Vector3(0.075, 0.045, 0.095), MAT_HAIR_LIGHT, Vector3(-0.075, 0.235, -0.005))
+	_sphere(head, "TopTextureRight", Vector3(0.075, 0.04, 0.09), MAT_HAIR, Vector3(0.075, 0.225, 0.025))
 
 	# Tiny collar/shoulder seams add definition without textures.
 	_box_part(torso, "ShoulderSeam", Vector3(0.30, 0.012, 0.012), MAT_SHIRT_DARK, Vector3(0, 0.39, -0.09))
@@ -407,7 +411,7 @@ func _update_character_animation(delta: float, sprinting: bool) -> void:
 		var cadence := 9.0 if running else 6.7
 		var phase := animation_clock * cadence
 		var stride := sin(phase)
-		var opposite := sin(phase + PI)
+		var opposite := sin(phase + PI + 0.045)
 		var leg_swing := 0.52 if running else 0.39
 		var arm_swing := 0.43 if running else 0.30
 		var knee_lift := 0.88 if running else 0.55
@@ -427,7 +431,7 @@ func _update_character_animation(delta: float, sprinting: bool) -> void:
 		torso.rotation.z = lerpf(torso.rotation.z, sin(phase) * 0.018, blend)
 		head.rotation.x = lerpf(head.rotation.x, 0.015, blend)
 		head.rotation.z = lerpf(head.rotation.z, -sin(phase) * 0.012, blend)
-		model.position.y = lerpf(model.position.y, absf(sin(phase * 2.0)) * (0.025 if running else 0.012), blend)
+		model.position.y = lerpf(model.position.y, absf(sin(phase * 2.0 + 0.25)) * (0.016 if running else 0.008), blend)
 		model.position.x = lerpf(model.position.x, sin(phase) * 0.012, blend)
 	else:
 		var breath := sin(animation_clock * 1.35)
