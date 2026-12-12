@@ -75,13 +75,13 @@ func _ready() -> void:
 	_build_placeholder()
 
 	pivot = Node3D.new()
-	pivot.position.y = 1.5
+	pivot.position.y = 1.42
 	add_child(pivot)
 	arm = SpringArm3D.new()
 	var s := SphereShape3D.new()
 	s.radius = 0.3
 	arm.shape = s
-	arm.spring_length = 4.5
+	arm.spring_length = 3.25
 	arm.add_excluded_object(get_rid())
 	pivot.add_child(arm)
 	cam = Camera3D.new()
@@ -325,8 +325,8 @@ func _build_placeholder() -> void:
 	torso.name = "TorsoPivot"
 	torso.position.y = 1.08
 	model.add_child(torso)
-	_capsule(torso, "ShirtTorso", 0.165, 0.59, MAT_SHIRT, Vector3(0, 0.20, 0), Vector3(1.05, 1.0, 0.82))
-	_box_part(torso, "ShirtHem", Vector3(0.265, 0.045, 0.17), MAT_SHIRT_DARK, Vector3(0, -0.045, 0))
+	_capsule(torso, "ShirtTorso", 0.17, 0.54, MAT_SHIRT, Vector3(0, 0.17, 0), Vector3(1.06, 1.0, 0.84))
+	_box_part(torso, "ShirtHem", Vector3(0.28, 0.045, 0.18), MAT_SHIRT_DARK, Vector3(0, -0.055, 0))
 	_box_part(torso, "ShirtPlacket", Vector3(0.018, 0.19, 0.012), MAT_SHIRT_DARK, Vector3(0, 0.31, -0.124))
 	for button_y in [0.25, 0.31, 0.37]:
 		_sphere(torso, "ShirtButton", Vector3(0.012, 0.012, 0.008), MAT_ACCENT, Vector3(0, button_y, -0.134))
@@ -336,11 +336,11 @@ func _build_placeholder() -> void:
 	# Arms with upper and lower arm pivots.
 	left_arm = Node3D.new()
 	left_arm.name = "LeftArmPivot"
-	left_arm.position = Vector3(-0.19, 0.42, 0)
+	left_arm.position = Vector3(-0.20, 0.37, 0)
 	torso.add_child(left_arm)
 	right_arm = Node3D.new()
 	right_arm.name = "RightArmPivot"
-	right_arm.position = Vector3(0.19, 0.42, 0)
+	right_arm.position = Vector3(0.20, 0.37, 0)
 	torso.add_child(right_arm)
 	for arm_node in [left_arm, right_arm]:
 		_capsule(arm_node, "ShirtSleeve", 0.069, 0.23, MAT_SHIRT, Vector3(0, -0.075, 0), Vector3(1.0, 1.0, 0.94))
@@ -357,13 +357,13 @@ func _build_placeholder() -> void:
 			right_forearm = forearm
 
 	# Neck and youthful head.
-	var neck := _capsule(model, "Neck", 0.052, 0.15, MAT_SKIN, Vector3(0, 1.55, 0))
+	var neck := _capsule(model, "Neck", 0.057, 0.25, MAT_SKIN, Vector3(0, 1.59, 0))
 	head = Node3D.new()
 	head.name = "HeadPivot"
-	head.position = Vector3(0, 1.58, 0)
+	head.position = Vector3(0, 1.75, 0)
 	model.add_child(head)
-	_sphere(head, "Face", Vector3(0.275, 0.325, 0.235), MAT_SKIN, Vector3(0, 0, -0.008))
-	_sphere(head, "Jaw", Vector3(0.205, 0.13, 0.19), MAT_SKIN, Vector3(0, -0.09, -0.018))
+	_sphere(head, "Face", Vector3(0.265, 0.315, 0.225), MAT_SKIN, Vector3(0, 0, -0.008))
+	_sphere(head, "Jaw", Vector3(0.195, 0.125, 0.185), MAT_SKIN, Vector3(0, -0.09, -0.018))
 	_sphere(head, "EarLeft", Vector3(0.055, 0.09, 0.055), MAT_SKIN, Vector3(-0.137, -0.005, 0))
 	_sphere(head, "EarRight", Vector3(0.055, 0.09, 0.055), MAT_SKIN, Vector3(0.137, -0.005, 0))
 	# Eyes, brows, nose and a subtle smile face toward -Z.
@@ -375,14 +375,24 @@ func _build_placeholder() -> void:
 	_box_part(head, "Mouth", Vector3(0.045, 0.006, 0.008), MAT_HAIR, Vector3(0, -0.075, -0.116))
 
 	# Styled swept hair cap, fringe and side locks.
-	_sphere(head, "HairCap", Vector3(0.29, 0.16, 0.255), MAT_HAIR, Vector3(0, 0.135, 0.018))
+	_sphere(head, "HairCap", Vector3(0.285, 0.16, 0.25), MAT_HAIR, Vector3(0, 0.135, 0.018))
 	_sphere(head, "HairQuiff", Vector3(0.17, 0.105, 0.14), MAT_HAIR_LIGHT, Vector3(-0.018, 0.17, -0.075))
 	_sphere(head, "HairSweep", Vector3(0.12, 0.075, 0.13), MAT_HAIR, Vector3(0.075, 0.205, -0.025))
+	# Back-of-head hair mass and tapered nape so the silhouette reads correctly from behind.
+	_sphere(head, "HairBack", Vector3(0.255, 0.205, 0.145), MAT_HAIR, Vector3(0, 0.005, 0.105))
+	_sphere(head, "HairNape", Vector3(0.19, 0.105, 0.085), MAT_HAIR_LIGHT, Vector3(0, -0.105, 0.105))
+	_sphere(head, "RearLockLeft", Vector3(0.055, 0.12, 0.09), MAT_HAIR, Vector3(-0.17, -0.035, 0.065))
+	_sphere(head, "RearLockRight", Vector3(0.055, 0.12, 0.09), MAT_HAIR, Vector3(0.17, -0.035, 0.065))
 	_sphere(head, "SideLockLeft", Vector3(0.045, 0.11, 0.07), MAT_HAIR, Vector3(-0.125, 0.055, -0.015))
 	_sphere(head, "SideLockRight", Vector3(0.045, 0.11, 0.07), MAT_HAIR, Vector3(0.125, 0.055, -0.015))
 
 	# Tiny collar/shoulder seams add definition without textures.
-	_box_part(torso, "ShoulderSeam", Vector3(0.28, 0.012, 0.012), MAT_SHIRT_DARK, Vector3(0, 0.42, -0.09))
+	_box_part(torso, "ShoulderSeam", Vector3(0.30, 0.012, 0.012), MAT_SHIRT_DARK, Vector3(0, 0.39, -0.09))
+	# Subtle rear yoke and pocket details make the outfit visibly different from the front.
+	_box_part(torso, "BackYoke", Vector3(0.25, 0.055, 0.018), MAT_SHIRT_DARK, Vector3(0, 0.34, 0.145))
+	_box_part(torso, "BackPanelSeam", Vector3(0.012, 0.20, 0.012), MAT_SHIRT_DARK, Vector3(0, 0.20, 0.15))
+	_box_part(model, "RearLeftPocket", Vector3(0.075, 0.085, 0.012), MAT_PANTS_LIGHT, Vector3(-0.075, 0.99, 0.096))
+	_box_part(model, "RearRightPocket", Vector3(0.075, 0.085, 0.012), MAT_PANTS_LIGHT, Vector3(0.075, 0.99, 0.096))
 
 func _update_character_animation(delta: float, sprinting: bool) -> void:
 	if model == null or left_leg == null:
@@ -390,37 +400,51 @@ func _update_character_animation(delta: float, sprinting: bool) -> void:
 	var horizontal_speed := Vector2(velocity.x, velocity.z).length()
 	var moving := horizontal_speed > 0.35 and is_on_floor()
 	var running := moving and sprinting
-	var blend := minf(1.0, delta * 9.0)
-	animation_clock += delta * (10.5 if running else 7.0)
+	var blend := minf(1.0, delta * 7.5)
+	animation_clock += delta
 
 	if moving:
-		var cycle_speed := 10.5 if running else 7.0
-		var phase := animation_clock * (cycle_speed / (10.5 if running else 7.0))
+		var cadence := 9.0 if running else 6.7
+		var phase := animation_clock * cadence
 		var stride := sin(phase)
 		var opposite := sin(phase + PI)
-		var leg_swing := 0.48 if running else 0.34
-		var arm_swing := 0.52 if running else 0.36
+		var leg_swing := 0.52 if running else 0.39
+		var arm_swing := 0.43 if running else 0.30
+		var knee_lift := 0.88 if running else 0.55
+
+		# Softer gait with bent knees, relaxed elbows and counter-rotation through the torso.
 		left_leg.rotation.x = lerpf(left_leg.rotation.x, stride * leg_swing, blend)
 		right_leg.rotation.x = lerpf(right_leg.rotation.x, opposite * leg_swing, blend)
-		left_knee.rotation.x = lerpf(left_knee.rotation.x, maxf(0.0, -stride) * (0.72 if running else 0.42), blend)
-		right_knee.rotation.x = lerpf(right_knee.rotation.x, maxf(0.0, -opposite) * (0.72 if running else 0.42), blend)
+		left_knee.rotation.x = lerpf(left_knee.rotation.x, maxf(0.0, -stride) * knee_lift, blend)
+		right_knee.rotation.x = lerpf(right_knee.rotation.x, maxf(0.0, -opposite) * knee_lift, blend)
 		left_arm.rotation.x = lerpf(left_arm.rotation.x, -opposite * arm_swing, blend)
 		right_arm.rotation.x = lerpf(right_arm.rotation.x, -stride * arm_swing, blend)
-		left_forearm.rotation.x = lerpf(left_forearm.rotation.x, -0.12 if running else -0.04, blend)
-		right_forearm.rotation.x = lerpf(right_forearm.rotation.x, -0.12 if running else -0.04, blend)
-		torso.rotation.x = lerpf(torso.rotation.x, -0.035 if running else -0.015, blend)
-		model.position.y = lerpf(model.position.y, absf(sin(phase * 2.0)) * (0.035 if running else 0.018), blend)
+		left_arm.rotation.z = lerpf(left_arm.rotation.z, -0.045, blend)
+		right_arm.rotation.z = lerpf(right_arm.rotation.z, 0.045, blend)
+		left_forearm.rotation.x = lerpf(left_forearm.rotation.x, 0.10 + maxf(0.0, stride) * 0.18, blend)
+		right_forearm.rotation.x = lerpf(right_forearm.rotation.x, 0.10 + maxf(0.0, opposite) * 0.18, blend)
+		torso.rotation.x = lerpf(torso.rotation.x, -0.045 if running else -0.018, blend)
+		torso.rotation.z = lerpf(torso.rotation.z, sin(phase) * 0.018, blend)
+		head.rotation.x = lerpf(head.rotation.x, 0.015, blend)
+		head.rotation.z = lerpf(head.rotation.z, -sin(phase) * 0.012, blend)
+		model.position.y = lerpf(model.position.y, absf(sin(phase * 2.0)) * (0.025 if running else 0.012), blend)
+		model.position.x = lerpf(model.position.x, sin(phase) * 0.012, blend)
 	else:
-		var idle_breath := sin(animation_clock * 0.22)
+		var breath := sin(animation_clock * 1.35)
+		var weight_shift := sin(animation_clock * 0.72)
 		left_leg.rotation.x = lerpf(left_leg.rotation.x, 0.0, blend)
 		right_leg.rotation.x = lerpf(right_leg.rotation.x, 0.0, blend)
 		left_knee.rotation.x = lerpf(left_knee.rotation.x, 0.0, blend)
 		right_knee.rotation.x = lerpf(right_knee.rotation.x, 0.0, blend)
-		left_arm.rotation.x = lerpf(left_arm.rotation.x, 0.025 + sin(animation_clock * 0.18) * 0.025, blend)
-		right_arm.rotation.x = lerpf(right_arm.rotation.x, -0.025 - sin(animation_clock * 1.2) * 0.025, blend)
-		left_forearm.rotation.x = lerpf(left_forearm.rotation.x, -0.08, blend)
-		right_forearm.rotation.x = lerpf(right_forearm.rotation.x, -0.08, blend)
-		torso.rotation.x = lerpf(torso.rotation.x, idle_breath * 0.012, blend)
+		left_arm.rotation.x = lerpf(left_arm.rotation.x, 0.025 + sin(animation_clock * 0.8) * 0.018, blend)
+		right_arm.rotation.x = lerpf(right_arm.rotation.x, -0.025 - sin(animation_clock * 0.8) * 0.018, blend)
+		left_arm.rotation.z = lerpf(left_arm.rotation.z, -0.035, blend)
+		right_arm.rotation.z = lerpf(right_arm.rotation.z, 0.035, blend)
+		left_forearm.rotation.x = lerpf(left_forearm.rotation.x, 0.10, blend)
+		right_forearm.rotation.x = lerpf(right_forearm.rotation.x, 0.10, blend)
+		torso.rotation.x = lerpf(torso.rotation.x, breath * 0.009, blend)
+		torso.rotation.z = lerpf(torso.rotation.z, weight_shift * 0.008, blend)
+		head.rotation.x = lerpf(head.rotation.x, -breath * 0.006, blend)
+		head.rotation.z = lerpf(head.rotation.z, -weight_shift * 0.008, blend)
 		model.position.y = lerpf(model.position.y, 0.0, blend)
-	head.rotation.x = lerpf(head.rotation.x, 0.0, blend)
-
+		model.position.x = lerpf(model.position.x, weight_shift * 0.006, blend)
