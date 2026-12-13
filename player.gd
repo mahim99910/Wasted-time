@@ -232,17 +232,17 @@ func use_custom_model(scene: PackedScene) -> void:
 # Visual-only rig: all pivots and meshes are children of Model. The CharacterBody3D
 # collision capsule, controller, camera and touch controls remain independent.
 const MAT_SKIN := Color(0.78, 0.57, 0.43)
-const MAT_HAIR := Color(0.12, 0.075, 0.055)
-const MAT_HAIR_LIGHT := Color(0.22, 0.13, 0.085)
-const MAT_SHIRT := Color(0.16, 0.39, 0.66)
-const MAT_SHIRT_DARK := Color(0.09, 0.25, 0.46)
-const MAT_PANTS := Color(0.105, 0.13, 0.21)
-const MAT_PANTS_LIGHT := Color(0.16, 0.19, 0.28)
-const MAT_SHOE := Color(0.91, 0.92, 0.94)
-const MAT_SOLE := Color(0.34, 0.37, 0.42)
+const MAT_HAIR := Color(0.035, 0.025, 0.022)
+const MAT_HAIR_LIGHT := Color(0.085, 0.060, 0.048)
+const MAT_SHIRT := Color(0.045, 0.043, 0.050)
+const MAT_SHIRT_DARK := Color(0.018, 0.018, 0.024)
+const MAT_PANTS := Color(0.035, 0.045, 0.065)
+const MAT_PANTS_LIGHT := Color(0.085, 0.105, 0.14)
+const MAT_SHOE := Color(0.94, 0.94, 0.91)
+const MAT_SOLE := Color(0.12, 0.12, 0.13)
 const MAT_EYE := Color(0.075, 0.045, 0.035)
 const MAT_WHITE := Color(0.96, 0.91, 0.82)
-const MAT_ACCENT := Color(0.82, 0.67, 0.38)
+const MAT_ACCENT := Color(0.72, 0.70, 0.64)
 
 var _materials: Dictionary = {}
 
@@ -362,10 +362,17 @@ func _build_placeholder() -> void:
 	head.name = "HeadPivot"
 	head.position = Vector3(0, 1.75, 0)
 	model.add_child(head)
-	# Slightly longer face with a stronger lower jaw and chin; clean-shaven.
+	# Rounded male face with a defined jaw, matching the uploaded Cool Man model.
 	_sphere(head, "Face", Vector3(0.252, 0.325, 0.218), MAT_SKIN, Vector3(0, 0, -0.008))
 	_sphere(head, "Jaw", Vector3(0.205, 0.132, 0.184), MAT_SKIN, Vector3(0, -0.092, -0.018))
 	_sphere(head, "Chin", Vector3(0.105, 0.065, 0.105), MAT_SKIN, Vector3(0, -0.135, -0.066))
+	# Full, neatly shaped dark beard: cheek lines, chin and moustache are separate
+	# visual pieces so the mouth remains readable from the front.
+	_sphere(head, "BeardLeftCheek", Vector3(0.092, 0.145, 0.070), MAT_HAIR, Vector3(-0.105, -0.090, -0.080))
+	_sphere(head, "BeardRightCheek", Vector3(0.092, 0.145, 0.070), MAT_HAIR, Vector3(0.105, -0.090, -0.080))
+	_sphere(head, "BeardChin", Vector3(0.155, 0.075, 0.082), MAT_HAIR, Vector3(0, -0.157, -0.065))
+	_sphere(head, "MoustacheLeft", Vector3(0.080, 0.032, 0.026), MAT_HAIR, Vector3(-0.043, -0.073, -0.143))
+	_sphere(head, "MoustacheRight", Vector3(0.080, 0.032, 0.026), MAT_HAIR, Vector3(0.043, -0.073, -0.143))
 	_sphere(head, "EarLeft", Vector3(0.05, 0.085, 0.05), MAT_SKIN, Vector3(-0.135, -0.005, 0))
 	_sphere(head, "EarRight", Vector3(0.05, 0.085, 0.05), MAT_SKIN, Vector3(0.135, -0.005, 0))
 	# Eyes, stronger brows and a defined nose. No beard, stubble or pale chin pieces.
@@ -375,21 +382,32 @@ func _build_placeholder() -> void:
 		_box_part(head, "Eyebrow", Vector3(0.055, 0.017, 0.014), MAT_HAIR, Vector3(x, 0.055, -0.119), Vector3(0, 0, -0.13 if x < 0 else 0.13))
 	_sphere(head, "Nose", Vector3(0.034, 0.052, 0.038), MAT_SKIN, Vector3(0, -0.025, -0.132))
 	_box_part(head, "Mouth", Vector3(0.042, 0.006, 0.008), Color(0.30, 0.12, 0.10), Vector3(0, -0.078, -0.116))
+	# Slim dark rectangular spectacles, matching the reference model's eyewear.
+	for x in [-0.056, 0.056]:
+		_box_part(head, "GlassesTop", Vector3(0.105, 0.009, 0.012), MAT_HAIR, Vector3(x, 0.040, -0.139))
+		_box_part(head, "GlassesBottom", Vector3(0.105, 0.008, 0.012), MAT_HAIR, Vector3(x, -0.004, -0.139))
+		_box_part(head, "GlassesOuter", Vector3(0.009, 0.045, 0.012), MAT_HAIR, Vector3(x + (-0.052 if x < 0 else 0.052), 0.018, -0.139))
+		_box_part(head, "GlassesInner", Vector3(0.009, 0.045, 0.012), MAT_HAIR, Vector3(x + (0.052 if x < 0 else -0.052), 0.018, -0.139))
+	_box_part(head, "GlassesBridge", Vector3(0.025, 0.008, 0.012), MAT_HAIR, Vector3(0, 0.032, -0.141))
 
-	# Short masculine cut: close sides, compact back and textured top.
-	_sphere(head, "HairCap", Vector3(0.266, 0.135, 0.235), MAT_HAIR, Vector3(0, 0.145, 0.018))
-	_sphere(head, "HairTop", Vector3(0.205, 0.085, 0.17), MAT_HAIR_LIGHT, Vector3(-0.005, 0.205, -0.025))
-	_sphere(head, "HairFront", Vector3(0.16, 0.055, 0.075), MAT_HAIR, Vector3(0, 0.145, -0.145))
-	# Close-cut temples instead of long side locks.
+	# Short, dense dark hairstyle with a raised textured top and close sides.
+	_sphere(head, "HairCap", Vector3(0.270, 0.145, 0.238), MAT_HAIR, Vector3(0, 0.145, 0.018))
+	_sphere(head, "HairTop", Vector3(0.205, 0.085, 0.175), MAT_HAIR_LIGHT, Vector3(-0.005, 0.205, -0.025))
+	_sphere(head, "HairFront", Vector3(0.165, 0.052, 0.078), MAT_HAIR, Vector3(0, 0.145, -0.145))
+	_sphere(head, "HairFrontLeft", Vector3(0.075, 0.045, 0.070), MAT_HAIR_LIGHT, Vector3(-0.085, 0.177, -0.118))
+	_sphere(head, "HairFrontRight", Vector3(0.075, 0.045, 0.070), MAT_HAIR, Vector3(0.085, 0.177, -0.118))
+	# Tapered temples and compact back; no long or feminine-looking locks.
 	_sphere(head, "TempleLeft", Vector3(0.035, 0.095, 0.055), MAT_HAIR, Vector3(-0.13, 0.055, -0.005))
 	_sphere(head, "TempleRight", Vector3(0.035, 0.095, 0.055), MAT_HAIR, Vector3(0.13, 0.055, -0.005))
-	# Short rear hair and neat nape, visible from behind without hanging locks.
 	_sphere(head, "HairBack", Vector3(0.245, 0.16, 0.13), MAT_HAIR, Vector3(0, 0.035, 0.105))
 	_sphere(head, "HairNape", Vector3(0.16, 0.055, 0.065), MAT_HAIR_LIGHT, Vector3(0, -0.105, 0.105))
-	# Small swept tufts break the smooth helmet-like silhouette.
 	_sphere(head, "TopTextureLeft", Vector3(0.075, 0.045, 0.095), MAT_HAIR_LIGHT, Vector3(-0.075, 0.235, -0.005))
 	_sphere(head, "TopTextureRight", Vector3(0.075, 0.04, 0.09), MAT_HAIR, Vector3(0.075, 0.225, 0.025))
 
+	# Minimal white animal crest on the upper back, echoing the uploaded shirt graphic.
+	_sphere(torso, "BackCrestHead", Vector3(0.075, 0.075, 0.012), MAT_WHITE, Vector3(0, 0.25, 0.105))
+	_capsule(torso, "BackCrestEarLeft", 0.018, 0.105, MAT_WHITE, Vector3(-0.035, 0.33, 0.105))
+	_capsule(torso, "BackCrestEarRight", 0.018, 0.105, MAT_WHITE, Vector3(0.035, 0.33, 0.105))
 	# Tiny collar/shoulder seams add definition without textures.
 	_box_part(torso, "ShoulderSeam", Vector3(0.30, 0.012, 0.012), MAT_SHIRT_DARK, Vector3(0, 0.39, -0.09))
 	# Subtle rear yoke and pocket details make the outfit visibly different from the front.
